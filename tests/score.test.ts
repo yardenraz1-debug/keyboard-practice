@@ -106,3 +106,24 @@ test("keyboard geometry", () => {
   assert.equal(noteName(60, "letters", true), "C4");
   assert.equal(noteName(67, "solfege"), "סול");
 });
+
+test("repeats: copies (-rend2) map back to the drawn notes and bars", () => {
+  const tm2: TimemapEntry[] = [
+    { tstamp: 0, measureOn: "m1", on: ["x"] },
+    { tstamp: 500, off: ["x"], measureOn: "m2", on: ["y"] },
+    { tstamp: 1000, off: ["y"], measureOn: "m1-rend2", on: ["x-rend2"] },
+    { tstamp: 1500, off: ["x-rend2"], measureOn: "m2-rend2", on: ["y-rend2"] },
+    { tstamp: 2000, off: ["y-rend2"] },
+  ];
+  const seen: string[] = [];
+  const m = fromTimemap(
+    tm2,
+    (id) => (seen.push(id), id === "x" ? 60 : 62),
+    () => 1,
+    (id) => (id === "m1" ? 1 : id === "m2" ? 2 : 99),
+  );
+  assert.deepEqual(m.notes.map((n) => [n.id, n.on]), [["x", 0], ["y", 500], ["x", 1000], ["y", 1500]]);
+  assert.deepEqual(m.measures.map((x) => x.n), [1, 2, 1, 2]);
+  assert.ok(seen.every((id) => !id.includes("rend")));
+  assert.deepEqual(barRange(m, 1, 2), { start: 0, end: 1000 });
+});

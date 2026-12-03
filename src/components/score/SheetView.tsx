@@ -14,7 +14,7 @@ interface CursorStop {
   x: number; // centre of the notehead
   top: number; // top of the staves at this spot (all staves of the line, without titles or tempo text)
   height: number;
-  right: number; // right edge of the system (where the cursor heads after the last note of a line)
+  right: number; // right edge of this note's bar (where the cursor heads before a repeat jump or a new line)
   system: Element;
 }
 
@@ -42,7 +42,9 @@ function measureStops(root: HTMLElement, model: ScoreModel): CursorStop[] {
       staffSpan.set(system, span);
     }
     const hr = head.getBoundingClientRect();
-    stops.push({ t: n.on, x: hr.left + hr.width / 2 - box.left, top: span.top, height: span.height, right: span.right, system });
+    const bar = el?.closest(".measure")?.getBoundingClientRect();
+    const right = bar ? bar.right - box.left : span.right;
+    stops.push({ t: n.on, x: hr.left + hr.width / 2 - box.left, top: span.top, height: span.height, right, system });
   }
   return stops;
 }
@@ -83,7 +85,8 @@ function cursorAt(stops: CursorStop[], t: number): { x: number; top: number; hei
   const b = stops[lo + 1];
   if (!b) return a;
   const f = Math.min(1, Math.max(0, (t - a.t) / Math.max(1, b.t - a.t)));
-  // Next note on the same line: glide to it. On the next line: glide to the end of this line, then jump.
+  // Next note further on the same line: glide to it. Otherwise (next line, or a repeat going back):
+  // glide to the end of this bar (the barline / repeat sign), then jump.
   const targetX = b.system === a.system && b.x >= a.x ? b.x : Math.max(a.x, a.right - 6);
   return { x: a.x + (targetX - a.x) * f, top: a.top, height: a.height };
 }

@@ -38,8 +38,14 @@ export interface TimemapEntry {
 }
 
 /**
- * Build the timeline from Verovio's timemap. Repeats appear as the same note id twice, which is fine:
- * every "on" is paired with the next "off" of that id.
+ * Verovio plays repeats (and 1st/2nd endings) as copies whose ids end in "-rend2", "-rend3"...; only the
+ * original is drawn. Map a copy back to the drawn element.
+ */
+export const drawnId = (id: string) => id.replace(/-rend\d+$/, "");
+
+/**
+ * Build the timeline from Verovio's timemap. Repeats appear as the same (drawn) note twice, which is
+ * fine: every "on" is paired with the next "off" of that id.
  */
 export function fromTimemap(
   timemap: TimemapEntry[],
@@ -56,7 +62,8 @@ export function fromTimemap(
   for (const e of timemap) {
     end = Math.max(end, e.tstamp);
     if (tempo === null && e.tempo) tempo = e.tempo;
-    for (const id of e.off ?? []) {
+    for (const raw of e.off ?? []) {
+      const id = drawnId(raw);
       const starts = open.get(id);
       const on = starts?.shift();
       if (on === undefined) continue;
@@ -64,12 +71,16 @@ export function fromTimemap(
       const pitch = pitchCache.get(id);
       if (pitch !== null && pitch !== undefined && pitch > 0) notes.push({ id, pitch, on, off: Math.max(e.tstamp, on + 30), staff: staffOf(id) });
     }
-    for (const id of e.on ?? []) {
+    for (const raw of e.on ?? []) {
+      const id = drawnId(raw);
       const list = open.get(id) ?? [];
       list.push(e.tstamp);
       open.set(id, list);
     }
-    if (e.measureOn) measures.push({ id: e.measureOn, n: measureNumber(e.measureOn, measures.length), on: e.tstamp });
+    if (e.measureOn) {
+      const id = drawnId(e.measureOn);
+      measures.push({ id, n: measureNumber(id, measures.length), on: e.tstamp });
+    }
   }
   return finish(notes, measures, end, tempo);
 }
