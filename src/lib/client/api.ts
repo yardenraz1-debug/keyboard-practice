@@ -1,0 +1,47 @@
+"use client";
+// Small fetch helper for the screens. A "locked"/"no-user" answer sends the phone to /login.
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public reason?: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: init?.method ?? (init?.body !== undefined ? "POST" : "GET"),
+      headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("אין חיבור לאינטרנט", 0, "offline");
+  }
+  let data: Record<string, unknown> = {};
+  try {
+    data = await res.json();
+  } catch {
+    /* empty */
+  }
+  if (!res.ok) {
+    const reason = data.reason as string | undefined;
+    if (res.status === 401 && (reason === "locked" || reason === "no-user") && typeof window !== "undefined" && !location.pathname.startsWith("/login")) {
+      location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+    }
+    throw new ApiError((data.error as string) || "שגיאה", res.status, reason);
+  }
+  return data as T;
+}
+
+export interface Me {
+  configured: boolean;
+  codeSet?: boolean;
+  unlocked: boolean;
+  user: { id: string; full_name: string; is_admin: boolean } | null;
+}

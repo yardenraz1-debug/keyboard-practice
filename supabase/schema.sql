@@ -1,0 +1,53 @@
+-- Keyboard practice app database (Supabase). Paste the whole file into Supabase > SQL Editor > New query > Run.
+-- Safe to run again: it only creates what is missing.
+--
+-- Security model: the phone never talks to Supabase directly. Every request goes through the
+-- app's server (Vercel), which checks the app code / device and uses the secret key.
+-- Row Level Security is ON for every table with NO policies, so the public keys can read nothing.
+
+create extension if not exists pgcrypto;
+
+-- People using the app. The first person to sign up becomes the admin (can change the app code).
+create table if not exists public.users (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists users_full_name_key on public.users (lower(btrim(full_name)));
+
+-- A phone that entered the app code. user_id is who is using it now (null = picking a name).
+create table if not exists public.devices (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,
+  user_id uuid references public.users(id) on delete set null,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+-- Settings kept by the app (the app code, hashed, once the admin changes it).
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+-- Wrong-code attempts, to slow down guessing.
+create table if not exists public.unlock_attempts (
+  id bigint generated always as identity primary key,
+  ip text not null,
+  ok boolean not null,
+  at timestamptz not null default now()
+);
+create index if not exists unlock_attempts_ip_at on public.unlock_attempts (ip, at);
+
+alter table public.users enable row level security;
+alter table public.devices enable row level security;
+alter table public.app_settings enable row level security;
+alter table public.unlock_attempts enable row level security;
+
+-- Only the app's server (the Secret key = service_role) may use the tables.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;

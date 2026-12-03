@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f5fb;
+  --foreground: #1f1a2e;
+  --accent: #5b3fa0;
+  --accent-soft: #e9e3f6;
+  --card: #ffffff;
+  --muted: #6e6785;
+  --line: #e2dcef;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: var(--font-rubik), system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-rubik), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Buttons belong to the app: no long-press menu or accidental text selection on them. */
+a,
+img,
+button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+img {
+  -webkit-user-drag: none;
+}
+
+/* iPhone home-screen app: keep content clear of the notch and the home bar. */
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
