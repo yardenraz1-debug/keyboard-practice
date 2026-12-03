@@ -24,9 +24,53 @@ function greeting(): string {
 
 const COMING = [
   { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 6 },
-  { icon: "🎸", title: "שירים ואקורדים", text: "חיפוש באתרי אקורדים, ייבוא בלחיצה, טרנספוזיציה וגלילה", phase: 5 },
   { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 6 },
 ];
+
+interface SongItem {
+  id: string;
+  title: string;
+  artist: string | null;
+  chords: string[];
+}
+
+function SongsList() {
+  const [songs, setSongs] = useState<SongItem[] | null>(null);
+  useEffect(() => {
+    api<{ songs: SongItem[] }>("/api/songs")
+      .then((r) => setSongs(r.songs))
+      .catch(() => setSongs([]));
+  }, []);
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">השירים שלי</h2>
+        <Link href="/songs/new" className={btn.soft + " py-2"}>
+          ➕ שיר חדש
+        </Link>
+      </div>
+      {songs?.length === 0 && (
+        <Link href="/songs/new" className="block rounded-2xl border-2 border-dashed border-line p-5 text-center text-muted">
+          <div className="text-3xl">🎤</div>
+          <div className="mt-1 font-medium">שירים עם אקורדים</div>
+          <div className="text-sm">מ-Tab4u, Ultimate Guitar או כל אתר אקורדים, בעברית ובאנגלית</div>
+        </Link>
+      )}
+      {songs?.map((s) => (
+        <Link key={s.id} href={`/song/${s.id}`} className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          <span className="text-2xl">🎤</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold">{s.title}</div>
+            <div className="truncate text-sm text-muted">
+              {s.artist ? `${s.artist} · ` : ""}
+              <span dir="ltr">{s.chords.join(" ")}</span>
+            </div>
+          </div>
+        </Link>
+      ))}
+    </section>
+  );
+}
 
 function PiecesList() {
   const router = useRouter();
@@ -119,6 +163,8 @@ export default function Home() {
       </button>
 
       <PiecesList />
+
+      <SongsList />
 
       <InstallCard compact />
 

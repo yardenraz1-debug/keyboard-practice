@@ -102,6 +102,22 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('scores', 'scores', false, 10485760)
 on conflict (id) do nothing;
 
+-- Phase 5: songs (chords over lyrics), each person's own. content is ChordPro-style text: "[Am]שלום [G]עולם".
+-- settings: her view of the song (transpose, simple chords, text size, tempo, beats per chord...).
+create table if not exists public.songs (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  title text not null,
+  artist text,
+  content text not null,
+  source_url text,
+  settings jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists songs_owner on public.songs (owner_id, updated_at desc);
+alter table public.songs enable row level security;
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;

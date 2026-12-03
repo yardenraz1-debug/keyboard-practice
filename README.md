@@ -12,7 +12,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | 2 | Pieces and sections (status, target tempo) | Done |
 | 3 | Live notes player: sheet music with the current note lit, piano sound, speed, bar loops, one-hand practice, falling notes; opens MusicXML / MIDI / MEI / Humdrum / ABC | Done |
 | 4 | Free score library: search in Hebrew or English, opens in the player, auto sections | Done |
-| 5 | Songs: search chord sites in the app, one-tap import, transpose, auto-scroll | |
+| 5 | Songs: chords over lyrics from any chord site (link, share or paste), transpose, simple chords, chord shapes, play-along, auto-scroll | Done |
 | 6 | Practice timer and metronome, linked to the player | |
 
 ## Setup
@@ -27,6 +27,18 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
 `vercel.json` has a daily cron (`/api/cron/keepalive`) so the free Supabase project never pauses.
+
+## Songs and chords (phase 5)
+
+- **New song** (`/songs/new`): search Tab4u / Ultimate Guitar / any site (opens a Google search for the song), then bring it in by **link** (the server reads the page), by the **Android Share menu** (`share_target` in the manifest opens `/songs/new?url=...`), by **📋 paste from clipboard**, or by pasting the words and chords. Saved per person (`songs` table), for personal use.
+- **Reading chord sheets** (`src/lib/chords.ts`, `src/lib/songPage.ts`, unit-tested): chord lines over lyric lines (by character position, snapped to the start of a word when a site is one character off, Hebrew included), ChordPro `[C]text`, Ultimate Guitar `[ch]C[/ch]` and its page JSON, section titles ("פזמון:", "[Chorus]"). From a page: the longest run of chord lines with their words, without menus or footers. Stored as ChordPro text.
+- **Song screen** (`/song/[id]`): chords over the words (Hebrew right to left, English left to right), transpose by semitones (sharps or flats by the key), 🌱 simple chords (drops 7ths, sus, add, bass), text size, 🎹 the shape of every chord on a keyboard (tap a chord: big keyboard, note names, play it). **Play-along** (`src/lib/client/songPlayer.ts`): steps through the chords at a tempo (BPM, 2/4/8 beats per chord), plays each chord on the piano, lights it up and keeps it in view, shows the next chord; tap a chord to jump there. **📜 auto-scroll** with speed. ✏️ edit the text, title and artist; delete. Her choices are saved with the song.
+- Links that can't be read (a site blocking servers, no chords found) say so and suggest copying the text instead.
+
+| Route | What |
+|---|---|
+| `GET/POST /api/songs` | My songs / new `{url}` or `{text, title?, artist?}` |
+| `GET/PATCH/DELETE /api/songs/[id]` | A song / edit `{title?, artist?, content?, settings?}` / delete |
 
 ## Score library (phase 4)
 

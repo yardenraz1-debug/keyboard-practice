@@ -2,7 +2,7 @@
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores"];
+export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs"];
 
 function keyKind(key: string): string {
   if (key.startsWith("sb_secret_")) return "secret (תקין)";
