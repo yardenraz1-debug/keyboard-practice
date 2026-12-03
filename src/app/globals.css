@@ -69,3 +69,9 @@ img {
   fill: var(--accent) !important;
   stroke: var(--accent) !important;
 }
+.sheet-cursor {
+  background: var(--accent);
+  opacity: 0.75;
+  box-shadow: 0 0 0 3px rgb(91 63 160 / 0.15);
+  will-change: transform;
+}

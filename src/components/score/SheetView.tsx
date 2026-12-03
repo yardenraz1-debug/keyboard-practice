@@ -1,14 +1,74 @@
 "use client";
 
-// Sheet music: every page as an SVG. Notes being played light up, and the page follows them.
-// Tap a note to jump there.
+// Sheet music: every page as an SVG. A vertical cursor glides along the music (like MuseScore),
+// the notes being played light up, and the page follows the cursor. Tap a note to jump there.
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { soundingAt, type ScoreModel } from "@/lib/score/model";
 import type { Player } from "@/lib/client/score/player";
 
+/** Where the cursor stands at one moment of the music, in px inside the sheet box. */
+interface CursorStop {
+  t: number; // score time of this onset
+  x: number; // centre of the notehead
+  top: number; // top of the staves at this spot (all staves of the line, without titles or tempo text)
+  height: number;
+  right: number; // right edge of the system (where the cursor heads after the last note of a line)
+  system: Element;
+}
+
+/** Find the cursor stops: one per distinct onset time, at the first note playing then. */
+function measureStops(root: HTMLElement, model: ScoreModel): CursorStop[] {
+  const box = root.getBoundingClientRect();
+  const stops: CursorStop[] = [];
+  const staffSpan = new Map<Element, { top: number; height: number; right: number }>();
+  let lastT = -1;
+  for (const n of model.notes) {
+    if (n.on === lastT) continue;
+    const el = root.querySelector(`[id="${CSS.escape(n.id)}"]`);
+    const head = el?.querySelector(".notehead") ?? el;
+    const system = el?.closest(".system");
+    if (!head || !system) continue;
+    lastT = n.on;
+    let span = staffSpan.get(system);
+    if (!span) {
+      // The staff lines of the line's first measure give the height (the system box also holds titles).
+      const sys = system.getBoundingClientRect();
+      const lines = Array.from(system.querySelector(".measure")?.querySelectorAll(":scope > .staff") ?? []).map((st) => st.getBoundingClientRect());
+      const top = lines.length ? Math.min(...lines.map((r) => r.top)) : sys.top;
+      const bottom = lines.length ? Math.max(...lines.map((r) => r.bottom)) : sys.bottom;
+      span = { top: top - box.top, height: bottom - top, right: sys.right - box.left };
+      staffSpan.set(system, span);
+    }
+    const hr = head.getBoundingClientRect();
+    stops.push({ t: n.on, x: hr.left + hr.width / 2 - box.left, top: span.top, height: span.height, right: span.right, system });
+  }
+  return stops;
+}
+
+/** Cursor x / top / height at time t: between the onset before and the one after, on the same line. */
+function cursorAt(stops: CursorStop[], t: number): { x: number; top: number; height: number } | null {
+  if (!stops.length) return null;
+  if (t <= stops[0].t) return stops[0];
+  let lo = 0;
+  let hi = stops.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (stops[mid].t <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  const a = stops[lo];
+  const b = stops[lo + 1];
+  if (!b) return a;
+  const f = Math.min(1, Math.max(0, (t - a.t) / Math.max(1, b.t - a.t)));
+  // Next note on the same line: glide to it. On the next line: glide to the end of this line, then jump.
+  const targetX = b.system === a.system && b.x >= a.x ? b.x : Math.max(a.x, a.right - 6);
+  return { x: a.x + (targetX - a.x) * f, top: a.top, height: a.height };
+}
+
 export function SheetView({ pages, model, player, scroller }: { pages: string[]; model: ScoreModel; player: Player; scroller: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
+  const cursor = useRef<HTMLDivElement>(null);
   const html = useMemo(() => pages.map((svg) => `<div class="sheet-page">${svg}</div>`).join(""), [pages]);
   const firstOn = useMemo(() => {
     const m = new Map<string, number>();
@@ -16,16 +76,29 @@ export function SheetView({ pages, model, player, scroller }: { pages: string[];
     return m;
   }, [model]);
 
-  // Highlight loop: mark sounding notes, scroll when they leave the view.
   useEffect(() => {
     const root = box.current;
-    if (!root) return;
+    const line = cursor.current;
+    if (!root || !line) return;
+    let stops: CursorStop[] = [];
+    let measured = false;
     let lit = new Map<string, Element>();
     let raf = 0;
     let lastScroll = 0;
+
+    // Positions change when the layout does (new pages, zoom, turning the phone).
+    const ro = new ResizeObserver(() => (measured = false));
+    ro.observe(root);
+
     const tick = () => {
-      const now = soundingAt(model.notes, player.time);
-      const want = new Set(now.map((n) => n.id));
+      if (!measured) {
+        stops = measureStops(root, model);
+        measured = true;
+      }
+      const t = player.time;
+
+      // Light up the sounding notes.
+      const want = new Set(soundingAt(model.notes, t).map((n) => n.id));
       for (const [id, el] of lit) if (!want.has(id)) el.classList.remove("playing");
       const next = new Map<string, Element>();
       for (const id of want) {
@@ -36,15 +109,23 @@ export function SheetView({ pages, model, player, scroller }: { pages: string[];
         }
       }
       lit = next;
-      // Follow the music: keep the playing notes in the upper part of the screen.
-      const first = next.values().next().value as Element | undefined;
+
+      // Move the cursor.
+      const c = cursorAt(stops, t);
+      if (c) {
+        line.style.display = "block";
+        line.style.transform = `translate(${c.x - 1.5}px, ${c.top - 4}px)`;
+        line.style.height = `${c.height + 8}px`;
+      } else line.style.display = "none";
+
+      // Follow the cursor: keep its line in the upper part of the screen.
       const sc = scroller.current;
-      if (first && sc && player.playing && performance.now() - lastScroll > 400) {
-        const r = first.getBoundingClientRect();
-        const box = sc.getBoundingClientRect();
-        const top = r.top - box.top;
-        if (top < 10 || r.bottom - box.top > box.height * 0.72) {
-          sc.scrollBy({ top: top - box.height * 0.25, behavior: "smooth" });
+      if (c && sc && player.playing && performance.now() - lastScroll > 400) {
+        const r = line.getBoundingClientRect();
+        const view = sc.getBoundingClientRect();
+        const top = r.top - view.top;
+        if (top < 8 || r.bottom - view.top > view.height * 0.85) {
+          sc.scrollBy({ top: top - view.height * 0.2, behavior: "smooth" });
           lastScroll = performance.now();
         }
       }
@@ -53,22 +134,26 @@ export function SheetView({ pages, model, player, scroller }: { pages: string[];
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       for (const el of lit.values()) el.classList.remove("playing");
     };
   }, [model, player, html, scroller]);
 
   return (
-    <div
-      ref={box}
-      dir="ltr"
-      className="sheet space-y-2"
-      onClick={(e) => {
-        const note = (e.target as Element).closest?.(".note, .chord");
-        const id = note?.classList.contains("chord") ? note.querySelector(".note")?.id : note?.id;
-        const t = id ? firstOn.get(id) : undefined;
-        if (t !== undefined) player.seek(t);
-      }}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <div className="relative">
+      <div
+        ref={box}
+        dir="ltr"
+        className="sheet space-y-2"
+        onClick={(e) => {
+          const note = (e.target as Element).closest?.(".note, .chord");
+          const id = note?.classList.contains("chord") ? note.querySelector(".note")?.id : note?.id;
+          const t = id ? firstOn.get(id) : undefined;
+          if (t !== undefined) player.seek(t);
+        }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      <div ref={cursor} aria-hidden className="sheet-cursor pointer-events-none absolute left-0 top-0 hidden w-[3px] rounded-full" />
+    </div>
   );
 }

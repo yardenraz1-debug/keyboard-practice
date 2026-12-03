@@ -68,6 +68,46 @@ function useFullscreen() {
   return { can, on, toggle };
 }
 
+/**
+ * Turn the screen sideways (or back) from a button: works even when the phone's auto-rotate is off,
+ * and in an installed app that still has the old "portrait only" setting. Android only (iPhone has no
+ * orientation lock for web apps; there it follows the phone when its rotation lock is off).
+ */
+function useRotate() {
+  const [can, setCan] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once on open
+    setCan(!ios && !!o && typeof o.lock === "function");
+    return () => {
+      try {
+        screen.orientation?.unlock();
+      } catch {
+        /* not locked */
+      }
+    };
+  }, []);
+  const rotate = async () => {
+    const o = screen.orientation as ScreenOrientation & { lock: (o: string) => Promise<void> };
+    const to = o.type.startsWith("portrait") ? "landscape" : "portrait";
+    setMsg(null);
+    try {
+      await o.lock(to);
+    } catch {
+      // Outside an installed app, Chrome allows the lock only in full screen.
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await o.lock(to);
+      } catch {
+        setMsg("לא הצלחתי לסובב. אפשר להפעיל \"סיבוב אוטומטי\" בהגדרות הטלפון ולסובב אותו.");
+      }
+    }
+  };
+  return { can, rotate, msg, clearMsg: () => setMsg(null) };
+}
+
 function TimeBar({ player, onSeek }: { player: Player; onSeek: (t: number) => void }) {
   const [, setFrame] = useState(0);
   useEffect(() => {
@@ -123,6 +163,7 @@ export default function PlayerPage() {
   const scroller = useRef<HTMLElement>(null);
   const sheetBox = useRef<HTMLDivElement>(null);
   const fs = useFullscreen();
+  const rot = useRotate();
 
   // Load: details -> file -> notation engine.
   useEffect(() => {
@@ -253,12 +294,23 @@ export default function PlayerPage() {
             />
           </div>
         )}
+        {rot.can && (
+          <button aria-label="סיבוב המסך" onClick={() => void rot.rotate()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl active:bg-accent-soft land:h-9 land:w-9">
+            🔄
+          </button>
+        )}
         {fs.can && (
           <button aria-label={fs.on ? "יציאה ממסך מלא" : "מסך מלא"} onClick={fs.toggle} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl active:bg-accent-soft land:h-9 land:w-9">
             {fs.on ? "🗗" : "⛶"}
           </button>
         )}
       </header>
+
+      {rot.msg && (
+        <button className="shrink-0 bg-amber-50 px-4 py-2 text-start text-sm text-amber-900" onClick={rot.clearMsg}>
+          {rot.msg}
+        </button>
+      )}
 
       <main ref={scroller} className={`min-h-0 flex-1 ${view === "sheet" && loaded.toolkit ? "overflow-y-auto" : "overflow-hidden"}`}>
         {view === "sheet" && loaded.toolkit ? (
@@ -282,8 +334,8 @@ export default function PlayerPage() {
       </main>
 
       {offerSplit && (
-        <div className="z-30 flex shrink-0 items-center gap-2 bg-accent-soft px-4 py-2 text-[14px] land:py-1">
-          <span className="min-w-0 flex-1">
+        <div className="z-30 flex shrink-0 items-center gap-2 bg-accent-soft px-4 py-2 text-[14px] land:py-0.5 land:text-[13px]">
+          <span className="min-w-0 flex-1 land:truncate">
             לחלק את היצירה לקטעים של {splitSize} תיבות? ({Math.ceil(lastBar / splitSize)} קטעים, כדי לתרגל ולחזור על כל אחד)
           </span>
           <button className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => void split(true)}>
