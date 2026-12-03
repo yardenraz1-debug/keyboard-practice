@@ -88,6 +88,9 @@ export async function saveScore(
   const title = (input.title || inside.title || titleFromFileName(input.fileName)).slice(0, 120);
   const composer = (input.composer || inside.composer || "").slice(0, 120) || null;
 
+  // Check the table first, so a missing table leaves no empty piece or orphan file behind.
+  must(await db().from("scores").select("id").limit(1));
+
   let pieceId = input.pieceId || null;
   if (pieceId) {
     uuid(pieceId, "היצירה");
@@ -119,7 +122,10 @@ export async function deleteScore(ownerId: string, id: string): Promise<void> {
 
 /** Files of a piece, removed from storage before the piece is deleted (rows would only lose their link). */
 export async function deletePieceScores(ownerId: string, pieceId: string): Promise<void> {
-  const rows = must(await db().from("scores").select("id, path").eq("owner_id", ownerId).eq("piece_id", pieceId)) as { id: string; path: string }[];
+  const res = await db().from("scores").select("id, path").eq("owner_id", ownerId).eq("piece_id", pieceId);
+  // Before phase 3's table exists there are no files to remove: deleting the piece still works.
+  if (res.error && (res.error.code === "PGRST205" || res.error.code === "42P01")) return;
+  const rows = must(res) as { id: string; path: string }[];
   if (!rows.length) return;
   await db().storage.from(BUCKET_SCORES).remove(rows.map((r) => r.path));
   must(await db().from("scores").delete().in("id", rows.map((r) => r.id)));
