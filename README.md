@@ -24,7 +24,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
    - `APP_CODE` - optional. Without it there is no code screen: people just pick or write their name. The admin can set a code later in Settings.
    - `CRON_SECRET` - optional
    - `GEMINI_API_KEY` - optional, reading chord-sheet photos (same free key as Recipe Book)
-   - `OMR_URL` - optional, the sheet-music scanner's address (see `omr-space/SETUP.md`)
+   - `GH_SCAN_TOKEN` - optional, lets the app start the sheet-music scanner (see `scanner/SETUP.md`)
 3. Redeploy, then open `/api/health` to check the settings and tables.
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
@@ -33,8 +33,15 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 ## Photos (chord sheets and sheet music)
 
 - **Chord-sheet photo** ("📷 צילום" in new song): up to 4 photos, shrunk on the phone, read by Gemini into ChordPro (`songFromPhotos` in `src/lib/server/songs.ts`, `src/lib/server/gemini.ts` from Recipe Book). Needs `GEMINI_API_KEY` (the same free key as Recipe Book).
-- **Sheet-music photo** (`/scan`, "📷 צילום תווים" on the home screen): up to 8 pages, sent straight from the phone to the scanner, a free Hugging Face Space running [homr](https://github.com/liebharc/homr) (AGPL-3.0) - code in `omr-space/`, setup in `omr-space/SETUP.md`. The Space reads the pages one by one (progress shown), joins them into one MusicXML, and the app saves it as a score (`source = scan`) and opens the player with a note that scans may have mistakes. In a test, a phone-like photo of Bach's Minuet in G came out with about 9 in 10 notes right, about 20-40 s per page. Needs `OMR_URL` in Vercel.
+- **Sheet-music photo** (`/scan`, "📷 צילום תווים" on the home screen): up to 8 pages, uploaded one by one to the private `scans` bucket (`src/lib/server/scans.ts`), then a GitHub Actions job (`.github/workflows/scan.yml`, `scanner/`) reads them with [homr](https://github.com/liebharc/homr) (AGPL-3.0), page by page with progress, joins them into one MusicXML and writes it back; the app saves it as a score (`source = scan`) and opens the player with a note that scans may have mistakes. In a test, a phone-like photo of Bach's Minuet in G came out with about 9 in 10 notes right, about 20-40 s per page. homr needs ~1.2 GB of memory, more than free hosting tiers give. Setup: `scanner/SETUP.md` (`GH_SCAN_TOKEN` in Vercel, two GitHub secrets).
 - `/api/me` tells the screens whether `ai` and `scanner` are set up; `/api/health` lists both.
+
+| Route | What |
+|---|---|
+| `POST /api/scans` `{pages, title?}` | New scan |
+| `PUT /api/scans/[id]/pages/[n]` | One page photo (raw JPEG/PNG) |
+| `POST /api/scans/[id]/start` | Start the GitHub Actions job |
+| `GET /api/scans/[id]` | Progress; when done, the new score's id |
 
 ## Songs and chords (phase 5)
 

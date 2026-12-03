@@ -2,7 +2,7 @@
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs"];
+export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs", "scans"];
 
 function keyKind(key: string): string {
   if (key.startsWith("sb_secret_")) return "secret (תקין)";
@@ -38,7 +38,7 @@ export async function GET() {
     SUPABASE_SECRET_KEY: key ? keyKind(key) : "חסר",
     APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "לא מוגדר - נכנסים בלי קוד, רק עם שם (תקין)",
     GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילומי אקורדים)",
-    OMR_URL: process.env.OMR_URL?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילום תווים)",
+    GH_SCAN_TOKEN: process.env.GH_SCAN_TOKEN?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילום תווים, ראו scanner/SETUP.md)",
   };
   if (!url || !key || urlProblem(url)) return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 
@@ -56,6 +56,6 @@ export async function GET() {
   }
   out.tables = tables;
   const { data: buckets, error: bErr } = await db.storage.listBuckets();
-  out.storage = bErr ? `שגיאה: ${bErr.message}` : (buckets ?? []).some((b) => b.name === "scores") ? "תקין" : "חסר הדלי scores - צריך להריץ את supabase/schema.sql";
+  out.storage = bErr ? `שגיאה: ${bErr.message}` : ["scores", "scans"].every((n) => (buckets ?? []).some((b) => b.name === n)) ? "תקין" : "חסר דלי אחסון (scores / scans) - צריך להריץ את supabase/schema.sql";
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }

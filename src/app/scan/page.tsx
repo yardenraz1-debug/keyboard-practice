@@ -1,7 +1,7 @@
 "use client";
 
-// Photograph sheet music: the photos go straight from the phone to the scanner (homr on a free Hugging Face
-// Space, OMR_URL), which reads the notes into MusicXML; the result opens in the live notes player.
+// Photograph sheet music: the pages are uploaded one by one, then the scanner (homr, run by a GitHub Actions
+// job) reads them into notes; the result opens in the live notes player.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,15 +9,23 @@ import { useEffect, useRef, useState } from "react";
 import { btn, field, TopBar } from "@/components/ui";
 import { api, ApiError, type Me } from "@/lib/client/api";
 import { photoForScan } from "@/lib/client/images";
-import { uploadScore } from "@/lib/client/score/upload";
 
-type Stage = { kind: "idle" } | { kind: "waking"; since: number } | { kind: "queued" } | { kind: "reading"; page: number; pages: number } | { kind: "saving" };
+type Stage = { kind: "idle" } | { kind: "uploading"; page: number; pages: number } | { kind: "queued" } | { kind: "reading"; page: number; pages: number };
+
+interface ScanStatus {
+  id: string;
+  status: "uploading" | "queued" | "running" | "done" | "error";
+  page: number;
+  pages: number;
+  error: string | null;
+  scoreId: string | null;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function ScanPage() {
   const router = useRouter();
-  const [scanner, setScanner] = useState<string | null | undefined>(undefined);
+  const [scanner, setScanner] = useState<boolean | undefined>(undefined);
   const [photos, setPhotos] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
@@ -27,64 +35,44 @@ export default function ScanPage() {
 
   useEffect(() => {
     api<Me>("/api/me")
-      .then((m) => setScanner(m.scanner ?? null))
-      .catch(() => setScanner(null));
+      .then((m) => setScanner(!!m.scanner))
+      .catch(() => setScanner(false));
     return () => {
       cancelled.current = true;
     };
   }, []);
 
   async function scan() {
-    if (!scanner) return;
     setError(null);
     cancelled.current = false;
     try {
-      const form = new FormData();
-      const blobs = await Promise.all(photos.map(photoForScan));
-      blobs.forEach((b, i) => form.append("pages", b, `page${i + 1}.jpg`));
-
-      // A free Space sleeps when unused: the first request wakes it (a minute or two). Keep trying.
-      let id: string | null = null;
-      const start = Date.now();
-      while (!id) {
-        try {
-          const res = await fetch(`${scanner}/scan`, { method: "POST", body: form });
-          if (res.ok) {
-            id = ((await res.json()) as { id: string }).id;
-            break;
-          }
-          if (res.status === 400) throw new ApiError("התמונות לא התקבלו (עד 8 עמודים, עד 12MB כל אחד)", 400);
-        } catch (e) {
-          if (e instanceof ApiError) throw e;
-        }
-        if (Date.now() - start > 5 * 60_000) throw new ApiError("הסורק לא עונה. אפשר לנסות שוב בעוד כמה דקות.", 503);
-        setStage({ kind: "waking", since: start });
-        await sleep(8000);
+      // 1. The pages, one by one (each well under Vercel's upload limit).
+      const { scan } = await api<{ scan: ScanStatus }>("/api/scans", { body: { pages: photos.length, title } });
+      for (let i = 0; i < photos.length; i++) {
+        setStage({ kind: "uploading", page: i + 1, pages: photos.length });
+        const blob = await photoForScan(photos[i]);
+        const res = await fetch(`/api/scans/${scan.id}/pages/${i + 1}`, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+        if (!res.ok) throw new ApiError(((await res.json().catch(() => ({}))) as { error?: string }).error || "העלאת העמוד נכשלה", res.status);
         if (cancelled.current) return;
       }
+      // 2. Hand it to the scanner, then follow its progress.
+      await api(`/api/scans/${scan.id}/start`, { body: {} });
       setStage({ kind: "queued" });
-
-      // Wait for the result.
       for (;;) {
-        await sleep(3000);
+        await sleep(4000);
         if (cancelled.current) return;
-        let r: { status: string; page: number; pages: number; musicxml?: string; error?: string } | null = null;
+        let s: ScanStatus;
         try {
-          const res = await fetch(`${scanner}/scan/${id}`);
-          if (res.status === 404) throw new ApiError("הסריקה אבדה (אולי הסורק התחיל מחדש). אפשר לנסות שוב.", 404);
-          if (res.ok) r = await res.json();
+          s = (await api<{ scan: ScanStatus }>(`/api/scans/${scan.id}`)).scan;
         } catch (e) {
-          if (e instanceof ApiError) throw e;
+          if (e instanceof ApiError && e.reason === "offline") continue;
+          throw e;
         }
-        if (!r) continue;
-        if (r.status === "queued") setStage({ kind: "queued" });
-        if (r.status === "running") setStage({ kind: "reading", page: r.page, pages: r.pages });
-        if (r.status === "error") throw new ApiError("הסורק לא הצליח לקרוא את התווים. כדאי לצלם ישר מעל הדף, באור טוב, שהדף ימלא את התמונה.", 500);
-        if (r.status === "done" && r.musicxml) {
-          setStage({ kind: "saving" });
-          const name = `${(title.trim() || "תווים מצולמים").replace(/[\\/:*?"<>|]/g, " ")}.musicxml`;
-          const score = await uploadScore(new File([r.musicxml], name, { type: "application/xml" }), undefined, "scan");
-          router.replace(`/s/${score.id}`);
+        if (s.status === "queued") setStage({ kind: "queued" });
+        if (s.status === "running") setStage({ kind: "reading", page: Math.max(1, s.page), pages: s.pages });
+        if (s.status === "error") throw new ApiError(s.error && !/homr|Traceback/i.test(s.error) ? s.error : "הסורק לא הצליח לקרוא את התווים. כדאי לצלם ישר מעל הדף, באור טוב, שהדף ימלא את התמונה.", 500);
+        if (s.status === "done" && s.scoreId) {
+          router.replace(`/s/${s.scoreId}`);
           return;
         }
       }
@@ -100,10 +88,10 @@ export default function ScanPage() {
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-4 pb-8 safe-bottom">
       <TopBar back="/" title="📷 צילום תווים" />
 
-      {scanner === null && (
+      {scanner === false && (
         <div className="space-y-2 rounded-2xl bg-amber-50 p-4 text-[15px] text-amber-900">
           <p className="font-semibold">הסורק עוד לא מחובר</p>
-          <p>צריך להקים פעם אחת את שרת הסריקה החינמי (Hugging Face) ולהוסיף את הכתובת שלו ב-Vercel בשם OMR_URL. ההוראות בקובץ omr-space/SETUP.md בפרויקט.</p>
+          <p>צריך לחבר פעם אחת את הסורק החינמי (GitHub Actions): ההוראות בקובץ scanner/SETUP.md בפרויקט.</p>
           <p>בינתיים: אפליקציית PlayScore 2 יודעת לצלם תווים ולייצא MusicXML, ואת הקובץ אפשר לפתוח כאן ב&quot;📂 קובץ תווים&quot;.</p>
         </div>
       )}
@@ -152,17 +140,16 @@ export default function ScanPage() {
         <div className="space-y-2 rounded-2xl bg-card p-4 text-center ring-1 ring-line">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-accent-soft border-t-accent" />
           <p className="font-medium">
-            {stage.kind === "waking" && "מעיר את הסורק... (אחרי הפסקה זה לוקח דקה-שתיים)"}
-            {stage.kind === "queued" && "בתור לסריקה..."}
+            {stage.kind === "uploading" && `מעלה את התמונות: עמוד ${stage.page} מתוך ${stage.pages}`}
+            {stage.kind === "queued" && "מפעיל את הסורק... (עד דקה)"}
             {stage.kind === "reading" && `קורא את התווים: עמוד ${stage.page} מתוך ${stage.pages}`}
-            {stage.kind === "saving" && "שומר..."}
           </p>
           {stage.kind === "reading" && (
             <div className="h-2 overflow-hidden rounded-full bg-accent-soft">
               <div className="h-full bg-accent transition-all" style={{ width: `${((stage.page - 0.5) / stage.pages) * 100}%` }} />
             </div>
           )}
-          <p className="text-sm text-muted">בערך חצי דקה עד דקה לכל עמוד. אפשר להשאיר את המסך פתוח.</p>
+          <p className="text-sm text-muted">בסך הכול בערך 2-3 דקות (ועוד חצי דקה לכל עמוד נוסף). אפשר להשאיר את המסך פתוח.</p>
         </div>
       )}
 

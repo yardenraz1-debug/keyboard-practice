@@ -1,0 +1,49 @@
+# Sheet-music scanner: started by the app (POST /api/scans/[id]/start) for one scan.
+# Reads the page photos from Supabase with homr and writes the MusicXML back. See scanner/SETUP.md.
+name: scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      scan_id:
+        description: Scan id (a row in the scans table)
+        required: true
+
+concurrency:
+  group: scan-${{ inputs.scan_id }}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scanner
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # homr, its runtime and its models (~1 GB) are kept between runs.
+      - name: Restore homr
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/homr-venv
+          key: homr-0.7.1-py311-v1
+
+      - name: Install homr
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/homr-venv
+          ~/homr-venv/bin/pip install --quiet "homr==0.7.1" onnxruntime
+          ~/homr-venv/bin/homr --init
+
+      - name: Read the pages
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          export PATH=~/homr-venv/bin:$PATH
+          python scanner/scan_job.py "${{ inputs.scan_id }}"

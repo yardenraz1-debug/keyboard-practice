@@ -89,7 +89,7 @@ create table if not exists public.scores (
   format text not null check (format in ('musicxml', 'mxl', 'mei', 'krn', 'abc', 'midi')),
   path text not null,                    -- in the private 'scores' bucket
   bytes int,
-  source text not null default 'upload', -- upload / library (phase 4) / scan (a photo read by the scanner)
+  source text not null default 'upload', -- upload / library (phase 4) / scan (photos read by the scanner)
   source_url text,
   created_at timestamptz not null default now()
 );
@@ -117,6 +117,29 @@ create table if not exists public.songs (
 );
 create index if not exists songs_owner on public.songs (owner_id, updated_at desc);
 alter table public.songs enable row level security;
+
+-- Sheet-music photos being read by the scanner (GitHub Actions, scanner/scan_job.py).
+-- status: uploading -> queued -> running (page = the page being read) -> done (result = MusicXML) / error.
+-- When the app collects a finished scan it becomes a score (score_id) and the result is cleared.
+create table if not exists public.scans (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  title text,
+  pages int not null check (pages between 1 and 8),
+  status text not null default 'uploading' check (status in ('uploading', 'queued', 'running', 'done', 'error')),
+  page int not null default 0,
+  error text,
+  result text,
+  score_id uuid references public.scores(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists scans_owner on public.scans (owner_id, created_at desc);
+alter table public.scans enable row level security;
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('scans', 'scans', false, 5242880)
+on conflict (id) do nothing;
 
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
