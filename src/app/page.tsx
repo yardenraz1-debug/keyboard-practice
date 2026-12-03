@@ -24,7 +24,6 @@ function greeting(): string {
 
 const COMING = [
   { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 6 },
-  { icon: "🔎", title: "ספריית יצירות קלאסיות", text: "חיפוש יצירות לפסנתר ופתיחה ישר בנגן", phase: 4 },
   { icon: "🎸", title: "שירים ואקורדים", text: "חיפוש באתרי אקורדים, ייבוא בלחיצה, טרנספוזיציה וגלילה", phase: 5 },
   { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 6 },
 ];
@@ -54,7 +53,15 @@ function PiecesList() {
           ➕ יצירה חדשה
         </Link>
       </div>
-      <UploadScoreButton className={btn.ghost + " w-full"} label="📂 פתיחת קובץ תווים (MusicXML / MIDI)" onDone={(s) => router.push(`/s/${s.id}`)} />
+      <Link href="/library" className="flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-4 active:opacity-80">
+        <span className="text-3xl">🔎</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">ספריית יצירות</div>
+          <div className="text-sm text-muted">מוצרט, לאליזה, קאנון, שופן ועוד: נפתח ישר עם תווים חיים</div>
+        </div>
+        <span className="text-xl text-accent">←</span>
+      </Link>
+      <UploadScoreButton className={btn.ghost + " w-full"} label="📂 פתיחת קובץ תווים משלך (MusicXML / MIDI)" onDone={(s) => router.push(`/s/${s.id}`)} />
       {pieces.length === 0 && (
         <Link href="/pieces/new" className="block rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">
           <div className="text-3xl">🎼</div>

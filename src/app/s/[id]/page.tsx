@@ -18,7 +18,8 @@ import { Player, type Hands } from "@/lib/client/score/player";
 import type { ScoreInfo } from "@/lib/client/score/upload";
 import { PRESET_LABEL, presetView, type KeyView, type NameStyle, type RangePreset } from "@/lib/score/keyboard";
 import { barAt, barRange } from "@/lib/score/model";
-import type { PieceWithSections, Section } from "@/lib/practice";
+import { barSections, type PieceWithSections, type Section } from "@/lib/practice";
+import { autoSectionSize } from "@/lib/library";
 
 type View = "sheet" | "keys";
 type SavedRange = { preset: RangePreset | "custom"; view: KeyView };
@@ -105,7 +106,8 @@ export default function PlayerPage() {
   const { id } = useParams<{ id: string }>();
   const [info, setInfo] = useState<ScoreInfo | null>(null);
   const [loaded, setLoaded] = useState<LoadedScore | null>(null);
-  const [sections, setSections] = useState<Section[]>([]);
+  const [sections, setSections] = useState<Section[] | null>(null);
+  const [splitAsked, setSplitAsked] = useState(false);
   const [stage, setStage] = useState("טוען...");
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("sheet");
@@ -133,7 +135,7 @@ export default function PlayerPage() {
         if (score.piece_id) {
           api<{ piece: PieceWithSections }>(`/api/pieces/${score.piece_id}`)
             .then((r) => !cancelled && setSections(r.piece.sections))
-            .catch(() => {});
+            .catch(() => !cancelled && setSections([]));
         }
         setStage("מוריד את התווים...");
         const res = await fetch(`/api/scores/${id}/file`);
@@ -151,6 +153,7 @@ export default function PlayerPage() {
           nonce: 0,
         });
         setNames(loadPref<NameStyle>("names", "off"));
+        setSplitAsked(loadPref<boolean>(`split-asked:${score.piece_id}`, false));
         setLoaded(l);
         if (!l.toolkit) setView("keys");
       } catch (e) {
@@ -200,6 +203,21 @@ export default function PlayerPage() {
   const ratePct = Math.round(player.rate * 100);
   const bpm = loaded.model.tempo ? Math.round(loaded.model.tempo * player.rate) : null;
   const setRate = (pct: number) => player.setRate(Math.min(150, Math.max(25, pct)) / 100);
+  // A piece with no sections yet (e.g. from the library): offer to split it by bars.
+  const lastBar = loaded.model.measures.reduce((m, x) => Math.max(m, x.n), 0);
+  const splitSize = autoSectionSize(lastBar);
+  const offerSplit = !!info.piece_id && sections !== null && sections.length === 0 && lastBar >= 4 && !splitAsked;
+  const split = async (yes: boolean) => {
+    setSplitAsked(true);
+    savePref(`split-asked:${info.piece_id}`, true);
+    if (!yes) return;
+    try {
+      const r = await api<{ piece: PieceWithSections }>(`/api/pieces/${info.piece_id}/sections`, { body: { names: barSections(lastBar, splitSize) } });
+      setSections(r.piece.sections);
+    } catch {
+      /* she can split it from the piece screen */
+    }
+  };
   const pickLoop = (c: LoopChoice | null) => {
     setLoopChoice(c);
     player.setLoop(c ? barRange(loaded.model, c.from, c.to) : null);
@@ -262,6 +280,20 @@ export default function PlayerPage() {
           />
         )}
       </main>
+
+      {offerSplit && (
+        <div className="z-30 flex shrink-0 items-center gap-2 bg-accent-soft px-4 py-2 text-[14px] land:py-1">
+          <span className="min-w-0 flex-1">
+            לחלק את היצירה לקטעים של {splitSize} תיבות? ({Math.ceil(lastBar / splitSize)} קטעים, כדי לתרגל ולחזור על כל אחד)
+          </span>
+          <button className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => void split(true)}>
+            כן
+          </button>
+          <button className="shrink-0 rounded-full px-2 py-1.5 text-muted" onClick={() => void split(false)}>
+            לא
+          </button>
+        </div>
+      )}
 
       <footer className="safe-bottom z-30 shrink-0 border-t border-line bg-background/95 px-4 pt-3 backdrop-blur land:px-3 land:pt-1.5 land:pb-1.5">
         <div className="mx-auto max-w-md space-y-3 land:flex land:max-w-none land:items-center land:gap-3 land:space-y-0">
@@ -337,7 +369,7 @@ export default function PlayerPage() {
         </div>
       </footer>
 
-      {loopOpen && <LoopSheet model={loaded.model} sections={sections} current={loopChoice} onPick={pickLoop} onClose={() => setLoopOpen(false)} />}
+      {loopOpen && <LoopSheet model={loaded.model} sections={sections ?? []} current={loopChoice} onPick={pickLoop} onClose={() => setLoopOpen(false)} />}
       {rangeOpen && (
         <RangeSheet
           current={preset}

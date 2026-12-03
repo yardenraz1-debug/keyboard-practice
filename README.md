@@ -11,7 +11,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | 1 | Basics: name login (code optional), data saved online, installable, settings | Done |
 | 2 | Pieces and sections (status, target tempo) | Done |
 | 3 | Live notes player: sheet music with the current note lit, piano sound, speed, bar loops, one-hand practice, falling notes; opens MusicXML / MIDI / MEI / Humdrum / ABC | Done |
-| 4 | Classical library search (Mutopia, KernScores), straight into the player | |
+| 4 | Free score library: search in Hebrew or English, opens in the player, auto sections | Done |
 | 5 | Songs: search chord sites in the app, one-tap import, transpose, auto-scroll | |
 | 6 | Practice timer and metronome, linked to the player | |
 
@@ -27,6 +27,16 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
 `vercel.json` has a daily cron (`/api/cron/keepalive`) so the free Supabase project never pauses.
+
+## Score library (phase 4)
+
+- **`/library`** ("🔎 ספריית יצירות" on the home screen): 269 piano pieces with full sheet music. Search in Hebrew or English ("מוצרט", "לאליזה", "fur elise", "מארש טורקי"); accents, niqqud, final letters and quote marks don't matter (`src/lib/library.ts`, unit-tested). Filters: 🌱 easy for beginners, by composer.
+- **Opening** a piece (`POST /api/library/open {id}`) fetches the file from its collection (only addresses in the catalog) and saves it as her piece; next time the saved copy opens, and the list marks it "✓ ביצירות שלי".
+- **Auto sections**: in the player, a piece without sections offers "לחלק לקטעים של N תיבות?" (4 / 8 / 16 bars by length), so each section can be looped right away.
+- **Catalog**: `src/data/library.json`, built by `scripts/build-library.py` from local clones of the collections. Only clearly licensed collections:
+  - [MuseTrainer library](https://github.com/musetrainer/library): well-known piano pieces marked public domain (modern copyrighted pieces mislabeled there are left out: "Mariage d'Amour"/"Spring Waltz", "Hungarian Sonata", Luo Ni's "G minor Bach").
+  - Craig Stuart Sapp's Humdrum editions (CC BY-NC-SA 4.0, non-commercial): Mozart and Haydn piano sonatas, Scarlatti keyboard sonatas, Scott Joplin.
+  - Left out: collections with no license (all rights reserved by default) or "rights reserved" in their files, e.g. the Humdrum Beethoven sonatas, Chopin preludes/mazurkas, Bach WTC.
 
 ## Live notes player (phase 3)
 
