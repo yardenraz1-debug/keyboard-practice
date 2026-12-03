@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* "land:" = a phone held sideways (short and wide). */
+@custom-variant land (@media (orientation: landscape) and (max-height: 540px));
+
 :root {
   --background: #f7f5fb;
   --foreground: #1f1a2e;

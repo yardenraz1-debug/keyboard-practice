@@ -1,28 +1,35 @@
 "use client";
 
 // The live notes player: sheet music or falling notes, with sound, speed, bar loops and one-hand practice.
+// Works upright and sideways: sideways ("land:") the controls fold into one row so the music gets the screen.
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { FallingNotes } from "@/components/score/FallingNotes";
+import { FallingNotes, type ViewRequest } from "@/components/score/FallingNotes";
 import { LoopSheet, type LoopChoice } from "@/components/score/LoopSheet";
+import { RangeSheet } from "@/components/score/RangeSheet";
 import { SheetView } from "@/components/score/SheetView";
 import { Loading, Tabs } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
+import { loadPref, savePref } from "@/lib/client/prefs";
 import { loadScore, renderPages, type LoadedScore } from "@/lib/client/score/load";
 import { Player, type Hands } from "@/lib/client/score/player";
 import type { ScoreInfo } from "@/lib/client/score/upload";
+import { PRESET_LABEL, presetView, type KeyView, type NameStyle, type RangePreset } from "@/lib/score/keyboard";
 import { barAt, barRange } from "@/lib/score/model";
 import type { PieceWithSections, Section } from "@/lib/practice";
 
 type View = "sheet" | "keys";
+type SavedRange = { preset: RangePreset | "custom"; view: KeyView };
 
 const HANDS: { value: Hands | "none"; label: string }[] = [
-  { value: "none", label: "🎹 שתי הידיים" },
+  { value: "none", label: "👐 שתי הידיים" },
   { value: "right", label: "✋ אני מנגנת יד ימין" },
   { value: "left", label: "🤚 אני מנגנת יד שמאל" },
 ];
+
+const chip = "shrink-0 rounded-full px-3 py-2 land:py-1.5";
 
 function usePlayer(player: Player | null) {
   return useSyncExternalStore(
@@ -40,6 +47,24 @@ function useWakeLock(on: boolean) {
     navigator.wakeLock.request("screen").then((l) => (lock = l)).catch(() => {});
     return () => void lock?.release().catch(() => {});
   }, [on]);
+}
+
+/** Full screen (Android). iPhone has no full screen for pages; there the home-screen app is already full screen. */
+function useFullscreen() {
+  const [can, setCan] = useState(false);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once on open
+    setCan(!!document.fullscreenEnabled);
+    const f = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  };
+  return { can, on, toggle };
 }
 
 function TimeBar({ player, onSeek }: { player: Player; onSeek: (t: number) => void }) {
@@ -60,7 +85,7 @@ function TimeBar({ player, onSeek }: { player: Player; onSeek: (t: number) => vo
   const t = player.time;
   const bar = barAt(player.model, t);
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 land:w-52 land:shrink-0 land:gap-2">
       <input
         type="range"
         dir="ltr"
@@ -71,7 +96,7 @@ function TimeBar({ player, onSeek }: { player: Player; onSeek: (t: number) => vo
         className="min-w-0 flex-1 accent-[var(--accent)]"
         aria-label="מיקום ביצירה"
       />
-      <span className="w-16 shrink-0 text-center text-sm tabular-nums text-muted">{bar !== null ? `תיבה ${bar}` : ""}</span>
+      <span className="w-16 shrink-0 text-center text-sm tabular-nums text-muted land:w-14 land:text-xs">{bar !== null ? `תיבה ${bar}` : ""}</span>
     </div>
   );
 }
@@ -88,8 +113,14 @@ export default function PlayerPage() {
   const [pages, setPages] = useState<string[]>([]);
   const [loopOpen, setLoopOpen] = useState(false);
   const [loopChoice, setLoopChoice] = useState<LoopChoice | null>(null);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [preset, setPreset] = useState<RangePreset | "custom">("piece");
+  const [request, setRequest] = useState<ViewRequest | null>(null);
+  const [names, setNames] = useState<NameStyle>("off");
   const [starting, setStarting] = useState(false);
+  const scroller = useRef<HTMLElement>(null);
   const sheetBox = useRef<HTMLDivElement>(null);
+  const fs = useFullscreen();
 
   // Load: details -> file -> notation engine.
   useEffect(() => {
@@ -111,6 +142,15 @@ export default function PlayerPage() {
         setStage(score.format === "midi" ? "קורא את הקובץ..." : "טוען את מנוע התווים (רק בפעם הראשונה זה לוקח קצת זמן)...");
         const l = await loadScore(score.format, data);
         if (cancelled) return;
+        // The keyboard part she looked at last time for this score, and her note-names choice.
+        const saved = loadPref<SavedRange | null>(`range:${id}`, null);
+        setPreset(saved?.preset ?? "piece");
+        setRequest({
+          view: saved?.view ?? presetView("piece", l.model.notes),
+          follow: saved?.preset === "follow",
+          nonce: 0,
+        });
+        setNames(loadPref<NameStyle>("names", "off"));
         setLoaded(l);
         if (!l.toolkit) setView("keys");
       } catch (e) {
@@ -127,11 +167,11 @@ export default function PlayerPage() {
   usePlayer(player);
   useWakeLock(!!player?.playing);
 
-  // Lay out the sheet for the screen width (again when the width or zoom changes).
+  // Lay out the sheet for the width (again when the phone turns, or on zoom).
   useEffect(() => {
     const tk = loaded?.toolkit;
     const el = sheetBox.current;
-    if (!tk || !el) return;
+    if (!tk || !el || view !== "sheet") return;
     let width = 0;
     const draw = () => {
       const w = Math.round(el.clientWidth);
@@ -139,7 +179,6 @@ export default function PlayerPage() {
       width = w;
       setPages(renderPages(tk, w, zoom));
     };
-    width = 0;
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(el);
@@ -155,31 +194,37 @@ export default function PlayerPage() {
         </Link>
       </main>
     );
-  if (!info || !loaded || !player) return <Loading text={stage} />;
+  if (!info || !loaded || !player || !request) return <Loading text={stage} />;
 
   const back = info.piece_id ? `/p/${info.piece_id}` : "/";
   const ratePct = Math.round(player.rate * 100);
   const bpm = loaded.model.tempo ? Math.round(loaded.model.tempo * player.rate) : null;
-
   const setRate = (pct: number) => player.setRate(Math.min(150, Math.max(25, pct)) / 100);
   const pickLoop = (c: LoopChoice | null) => {
     setLoopChoice(c);
     player.setLoop(c ? barRange(loaded.model, c.from, c.to) : null);
     setLoopOpen(false);
   };
+  const pickRange = (p: RangePreset) => {
+    const v = presetView(p, loaded.model.notes);
+    setPreset(p);
+    setRequest((r) => ({ view: v, follow: p === "follow", nonce: (r?.nonce ?? 0) + 1 }));
+    savePref(`range:${id}`, { preset: p, view: v } satisfies SavedRange);
+    setRangeOpen(false);
+  };
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 flex min-h-14 items-center gap-2 bg-background/95 px-3 py-2 backdrop-blur">
-        <Link href={back} aria-label="חזרה" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl active:bg-accent-soft">
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <header className="z-20 flex min-h-14 shrink-0 items-center gap-2 bg-background/95 px-3 py-2 backdrop-blur land:min-h-11 land:py-1">
+        <Link href={back} aria-label="חזרה" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl active:bg-accent-soft land:h-9 land:w-9 land:text-xl">
           →
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{info.title}</div>
-          {info.composer && <div className="truncate text-xs text-muted">{info.composer}</div>}
+          <div className="truncate font-semibold land:text-[15px]">{info.title}</div>
+          {info.composer && <div className="truncate text-xs text-muted land:hidden">{info.composer}</div>}
         </div>
         {loaded.toolkit && (
-          <div className="w-40 shrink-0">
+          <div className="w-40 shrink-0 land:w-36">
             <Tabs<View>
               value={view}
               onChange={setView}
@@ -190,27 +235,41 @@ export default function PlayerPage() {
             />
           </div>
         )}
+        {fs.can && (
+          <button aria-label={fs.on ? "יציאה ממסך מלא" : "מסך מלא"} onClick={fs.toggle} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl active:bg-accent-soft land:h-9 land:w-9">
+            {fs.on ? "🗗" : "⛶"}
+          </button>
+        )}
       </header>
 
-      <main className="flex-1">
+      <main ref={scroller} className={`min-h-0 flex-1 ${view === "sheet" && loaded.toolkit ? "overflow-y-auto" : "overflow-hidden"}`}>
         {view === "sheet" && loaded.toolkit ? (
-          <div ref={sheetBox} className="mx-auto w-full max-w-3xl px-2 pb-48">
-            {pages.length ? <SheetView pages={pages} model={loaded.model} player={player} /> : <Loading text="מסדר את התווים..." />}
+          <div ref={sheetBox} className="mx-auto w-full max-w-4xl px-2 pb-6">
+            {pages.length ? <SheetView pages={pages} model={loaded.model} player={player} scroller={scroller} /> : <Loading text="מסדר את התווים..." />}
           </div>
         ) : (
-          <div className="h-[calc(100dvh-3.5rem-11rem)] min-h-64">
-            <FallingNotes model={loaded.model} player={player} />
-          </div>
+          <FallingNotes
+            model={loaded.model}
+            player={player}
+            request={request}
+            names={names}
+            onUserMove={(v, following) => {
+              const p = following ? "follow" : "custom";
+              setPreset(p);
+              savePref(`range:${id}`, { preset: p, view: v } satisfies SavedRange);
+            }}
+            onDoubleTap={() => pickRange("piece")}
+          />
         )}
       </main>
 
-      <footer className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background/95 px-4 pt-3 backdrop-blur">
-        <div className="mx-auto max-w-md space-y-3">
+      <footer className="safe-bottom z-30 shrink-0 border-t border-line bg-background/95 px-4 pt-3 backdrop-blur land:px-3 land:pt-1.5 land:pb-1.5">
+        <div className="mx-auto max-w-md space-y-3 land:flex land:max-w-none land:items-center land:gap-3 land:space-y-0">
           <TimeBar player={player} onSeek={(t) => player.seek(t)} />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 land:shrink-0 land:justify-start">
             <button
               aria-label="להתחלה"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-xl land:h-10 land:w-10 land:text-lg"
               onClick={() => player.seek(player.loop?.start ?? 0)}
             >
               ⏮
@@ -218,7 +277,7 @@ export default function PlayerPage() {
             <button
               aria-label={player.playing ? "השהיה" : "ניגון"}
               disabled={starting}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl text-white shadow-md active:scale-95 disabled:opacity-60"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl text-white shadow-md active:scale-95 disabled:opacity-60 land:h-12 land:w-12 land:text-2xl"
               onClick={async () => {
                 if (player.playing) return player.pause();
                 setStarting(true);
@@ -234,24 +293,24 @@ export default function PlayerPage() {
               {starting ? <span className="h-6 w-6 animate-spin rounded-full border-4 border-white/40 border-t-white" /> : player.playing ? "⏸" : "▶"}
             </button>
             <div className="flex items-center gap-1 rounded-2xl bg-accent-soft p-1">
-              <button aria-label="לאט יותר" className="h-10 w-10 rounded-xl text-lg active:bg-card" onClick={() => setRate(ratePct - 5)}>
+              <button aria-label="לאט יותר" className="h-10 w-10 rounded-xl text-lg active:bg-card land:h-9 land:w-9" onClick={() => setRate(ratePct - 5)}>
                 🐢
               </button>
               <div className="w-14 text-center leading-tight">
                 <div className="font-semibold tabular-nums">{ratePct}%</div>
                 {bpm && <div className="text-[11px] text-muted">{bpm} BPM</div>}
               </div>
-              <button aria-label="מהר יותר" className="h-10 w-10 rounded-xl text-lg active:bg-card" onClick={() => setRate(ratePct + 5)}>
+              <button aria-label="מהר יותר" className="h-10 w-10 rounded-xl text-lg active:bg-card land:h-9 land:w-9" onClick={() => setRate(ratePct + 5)}>
                 🐇
               </button>
             </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 text-[14px]">
-            <button className={`shrink-0 rounded-full px-3 py-2 ${loopChoice ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setLoopOpen(true)}>
+          <div className="flex gap-2 overflow-x-auto pb-1 text-[14px] land:min-w-0 land:flex-1 land:pb-0 land:text-[13px]">
+            <button className={`${chip} ${loopChoice ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setLoopOpen(true)}>
               🔁 {loopChoice ? loopChoice.label : "חזרה על תיבות"}
             </button>
             <button
-              className={`shrink-0 rounded-full px-3 py-2 ${player.muted !== "none" ? "bg-accent text-white" : "bg-accent-soft"}`}
+              className={`${chip} ${player.muted !== "none" ? "bg-accent text-white" : "bg-accent-soft"}`}
               onClick={() => {
                 const i = HANDS.findIndex((h) => h.value === player.muted);
                 player.setMuted(HANDS[(i + 1) % HANDS.length].value);
@@ -259,12 +318,17 @@ export default function PlayerPage() {
             >
               {HANDS.find((h) => h.value === player.muted)?.label}
             </button>
+            {view === "keys" && (
+              <button className={`${chip} ${preset !== "piece" ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setRangeOpen(true)}>
+                🎹 {preset === "custom" ? "טווח מותאם" : PRESET_LABEL[preset]}
+              </button>
+            )}
             {view === "sheet" && loaded.toolkit && (
               <>
-                <button aria-label="הקטנה" className="shrink-0 rounded-full bg-accent-soft px-3 py-2" onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))}>
+                <button aria-label="הקטנה" className={`${chip} bg-accent-soft`} onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))}>
                   🔍−
                 </button>
-                <button aria-label="הגדלה" className="shrink-0 rounded-full bg-accent-soft px-3 py-2" onClick={() => setZoom((z) => Math.min(1.9, +(z + 0.15).toFixed(2)))}>
+                <button aria-label="הגדלה" className={`${chip} bg-accent-soft`} onClick={() => setZoom((z) => Math.min(1.9, +(z + 0.15).toFixed(2)))}>
                   🔍+
                 </button>
               </>
@@ -274,6 +338,18 @@ export default function PlayerPage() {
       </footer>
 
       {loopOpen && <LoopSheet model={loaded.model} sections={sections} current={loopChoice} onPick={pickLoop} onClose={() => setLoopOpen(false)} />}
+      {rangeOpen && (
+        <RangeSheet
+          current={preset}
+          names={names}
+          onPick={pickRange}
+          onNames={(n) => {
+            setNames(n);
+            savePref("names", n);
+          }}
+          onClose={() => setRangeOpen(false)}
+        />
+      )}
     </div>
   );
 }

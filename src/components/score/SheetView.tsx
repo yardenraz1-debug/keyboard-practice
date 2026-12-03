@@ -3,11 +3,11 @@
 // Sheet music: every page as an SVG. Notes being played light up, and the page follows them.
 // Tap a note to jump there.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { soundingAt, type ScoreModel } from "@/lib/score/model";
 import type { Player } from "@/lib/client/score/player";
 
-export function SheetView({ pages, model, player }: { pages: string[]; model: ScoreModel; player: Player }) {
+export function SheetView({ pages, model, player, scroller }: { pages: string[]; model: ScoreModel; player: Player; scroller: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
   const html = useMemo(() => pages.map((svg) => `<div class="sheet-page">${svg}</div>`).join(""), [pages]);
   const firstOn = useMemo(() => {
@@ -38,11 +38,13 @@ export function SheetView({ pages, model, player }: { pages: string[]; model: Sc
       lit = next;
       // Follow the music: keep the playing notes in the upper part of the screen.
       const first = next.values().next().value as Element | undefined;
-      if (first && player.playing && performance.now() - lastScroll > 400) {
+      const sc = scroller.current;
+      if (first && sc && player.playing && performance.now() - lastScroll > 400) {
         const r = first.getBoundingClientRect();
-        const vh = window.innerHeight;
-        if (r.top < 70 || r.bottom > vh * 0.7) {
-          window.scrollBy({ top: r.top - vh * 0.28, behavior: "smooth" });
+        const box = sc.getBoundingClientRect();
+        const top = r.top - box.top;
+        if (top < 10 || r.bottom - box.top > box.height * 0.72) {
+          sc.scrollBy({ top: top - box.height * 0.25, behavior: "smooth" });
           lastScroll = performance.now();
         }
       }
@@ -53,7 +55,7 @@ export function SheetView({ pages, model, player }: { pages: string[]; model: Sc
       cancelAnimationFrame(raf);
       for (const el of lit.values()) el.classList.remove("playing");
     };
-  }, [model, player, html]);
+  }, [model, player, html, scroller]);
 
   return (
     <div

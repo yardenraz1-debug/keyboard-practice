@@ -83,3 +83,26 @@ test("formats and titles", () => {
   });
   assert.deepEqual(titleFromText("X:1\nT:Twinkle\nC:Trad.\nK:C", "abc"), { title: "Twinkle", composer: "Trad." });
 });
+
+import { clampView, isBlack, noteName, presetView, viewFor, whiteIndex, WHITE_COUNT } from "../src/lib/score/keyboard";
+
+test("keyboard geometry", () => {
+  assert.equal(WHITE_COUNT, 52);
+  assert.equal(whiteIndex(21), 0); // A0
+  assert.equal(whiteIndex(60), 23); // middle C
+  assert.equal(whiteIndex(61), 23); // C# sits on C's white key
+  assert.ok(isBlack(61) && !isBlack(60) && isBlack(70) && !isBlack(69));
+  assert.deepEqual(clampView({ start: -5, count: 3 }), { start: 0, count: 7 });
+  assert.deepEqual(clampView({ start: 50, count: 10 }), { start: 42, count: 10 });
+  assert.deepEqual(viewFor(60, 72, 0), { start: 23, count: 8 }); // C4..C5
+  const notes = [
+    { pitch: 72, staff: 1 },
+    { pitch: 79, staff: 1 },
+    { pitch: 48, staff: 2 },
+  ];
+  assert.deepEqual(presetView("right", notes), viewFor(72, 79));
+  assert.deepEqual(presetView("left", notes), viewFor(48, 48)); // at least an octave wide
+  assert.equal(presetView("k88", notes).count, 52);
+  assert.equal(noteName(60, "letters", true), "C4");
+  assert.equal(noteName(67, "solfege"), "סול");
+});

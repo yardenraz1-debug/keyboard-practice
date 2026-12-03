@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
+    orientation: "any", // the player is good in landscape too
     background_color: "#f7f5fb",
     theme_color: "#5b3fa0",
     icons: [

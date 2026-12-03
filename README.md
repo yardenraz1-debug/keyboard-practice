@@ -36,6 +36,8 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 - **How**: `src/lib/score/model.ts` turns Verovio's timemap (or a MIDI file) into one timeline of notes with staff and bar numbers (unit-tested); `src/lib/client/score/player.ts` schedules them on Web Audio a quarter second ahead; `piano.ts` plays recorded piano samples (FluidR3 GM by Frank Wen, CC BY 3.0, every 3rd note in `public/piano`, pitched in between).
 - Verovio's engine (`verovio-module.mjs`, and `verovio-module-hum.mjs` for Humdrum) is copied to `public/verovio` before `dev`/`build` (`scripts/copy-verovio.mjs`, not committed) and cached by the service worker after the first open. When upgrading Verovio, bump `VERSION` in `public/sw.js`.
 - iPhone: sound plays even with the silent switch on (`navigator.audioSession`, iOS 17+).
+- **Landscape**: the app follows the phone's rotation (manifest `orientation: any`); held sideways (`land:` variant in `globals.css`) the player folds its controls into one row. ⛶ full screen on Android.
+- **Part of the keyboard** (`src/lib/score/keyboard.ts`, unit-tested): pinch to zoom, drag to move, double-tap = whole piece; "🎹" presets: whole piece, follow (slides with the music; pinch changes its width), right / left hand range, 61 / 49 / 88 keys. Notes outside the view show as arrows at the edge. Key names: only C (with octave) / דו רה מי / C D E. The range is remembered per score and the names choice per phone (`localStorage`).
 
 | Route | What |
 |---|---|
