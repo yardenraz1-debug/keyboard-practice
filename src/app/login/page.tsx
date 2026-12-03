@@ -26,7 +26,11 @@ export default function LoginPage() {
     const m = await api<Me>("/api/me");
     setMe(m);
     if (m.user) location.replace(next());
-    else if (m.unlocked) setUsers((await api<{ users: User[] }>("/api/auth/users")).users);
+    else if (m.configured && !m.unlocked && !m.codeSet) {
+      // No code in use: let this phone in straight away, it only picks a name.
+      await api("/api/auth/unlock", { body: {} });
+      return refresh();
+    } else if (m.unlocked) setUsers((await api<{ users: User[] }>("/api/auth/users")).users);
   }
 
   useEffect(() => {
@@ -65,7 +69,7 @@ export default function LoginPage() {
         <p className="rounded-xl bg-amber-50 p-4 text-amber-900">השרת עוד לא מחובר למסד הנתונים. צריך להוסיף את SUPABASE_URL ו-SUPABASE_SECRET_KEY ב-Vercel.</p>
       )}
 
-      {me?.configured && !me.unlocked && (
+      {me?.configured && me.codeSet && !me.unlocked && (
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -118,7 +122,7 @@ export default function LoginPage() {
               <button className={button} disabled={busy || newName.trim().length < 2}>
                 {busy ? "שומר..." : "המשך"}
               </button>
-              {users.length === 0 && <p className="text-sm text-muted">הראשון/ה שנכנס/ת הופך/ת למנהל/ת ויכול/ה לשנות את קוד הכניסה.</p>}
+              {users.length === 0 && <p className="text-sm text-muted">הראשון/ה שנכנס/ת הופך/ת למנהל/ת.</p>}
             </form>
           ) : (
             <button onClick={() => setAdding(true)} className="w-full rounded-xl border-2 border-dashed border-line py-4 text-lg text-muted">

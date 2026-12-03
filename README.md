@@ -20,16 +20,16 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 2. **Vercel**: import the GitHub repo `keyboard-practice`, then Settings > Environment Variables:
    - `SUPABASE_URL` - Project URL (`https://xxxx.supabase.co`)
    - `SUPABASE_SECRET_KEY` - the Secret key (`sb_secret_...`)
-   - `APP_CODE` - the first login code (4-20 letters or digits; the admin can change it in the app)
+   - `APP_CODE` - optional. Without it there is no code screen: people just pick or write their name. The admin can set a code later in Settings.
    - `CRON_SECRET` - optional
 3. Redeploy, then open `/api/health` to check the settings and tables.
-4. Open the app, enter the code, write your name. The first person becomes the admin.
+4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
 `vercel.json` has a daily cron (`/api/cron/keepalive`) so the free Supabase project never pauses.
 
 ## Login
 
-`src/lib/server/auth.ts` (same model as Recipe Book): the app code unlocks a phone (hashed once changed, 8 wrong tries per 15 min), the phone gets a random device token in an httpOnly cookie (only its hash is stored), then the person picks a name or adds one.
+`src/lib/server/auth.ts` (same model as Recipe Book): the app code, if one is set, unlocks a phone (hashed once changed, 8 wrong tries per 15 min), the phone gets a random device token in an httpOnly cookie (only its hash is stored), then the person picks a name or adds one.
 
 | Route | What |
 |---|---|

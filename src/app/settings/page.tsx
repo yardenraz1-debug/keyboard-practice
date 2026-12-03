@@ -76,7 +76,8 @@ export default function SettingsPage() {
 
       {user.is_admin && (
         <section className="space-y-2">
-          <label className="block font-semibold">קוד כניסה חדש (מנהל/ת)</label>
+          <label className="block font-semibold">קוד כניסה (מנהל/ת, לא חובה)</label>
+          <p className="text-sm text-muted">{me.codeSet ? "יש קוד כניסה. אפשר להחליף אותו." : "כרגע נכנסים בלי קוד. אם תקבע/י קוד, טלפון חדש יצטרך אותו כדי להיכנס."}</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -84,12 +85,13 @@ export default function SettingsPage() {
               void run(async () => {
                 await api("/api/settings/code", { body: { code } });
                 setCode("");
-              }, "הקוד הוחלף. טלפונים שכבר מחוברים נשארים מחוברים.");
+                setMe({ ...me!, codeSet: true });
+              }, "הקוד נשמר. טלפונים שכבר מחוברים נשארים מחוברים.");
             }}
           >
             <input className={field} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="4 עד 20 אותיות או ספרות" />
             <button className={btn.soft} disabled={busy || code.trim().length < 4}>
-              החלפה
+              שמירה
             </button>
           </form>
         </section>

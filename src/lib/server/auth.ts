@@ -64,8 +64,10 @@ async function setCookie(token: string) {
   });
 }
 
-/** Check the app code; on success this phone gets a device token. */
+/** Check the app code; on success this phone gets a device token.
+ *  With no code set (no APP_CODE and none saved in the app), every phone is let in and only picks a name. */
 export async function unlock(code: string): Promise<Session> {
+  if (!(await storedCode())) return newDevice();
   const ip = await clientIp();
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const { count } = await db()
@@ -76,8 +78,7 @@ export async function unlock(code: string): Promise<Session> {
     .gte("at", since);
   if ((count ?? 0) >= MAX_WRONG) throw new AuthError("יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה.", 429, "too-many");
 
-  const stored = await storedCode();
-  if (!stored) throw new AuthError("קוד הכניסה עוד לא הוגדר (APP_CODE ב-Vercel)", 400, "bad-input");
+  const stored = (await storedCode())!;
   const ok = checkCode(code, stored);
   await db().from("unlock_attempts").insert({ ip, ok });
   // Keep the table small: forget attempts older than a day.
@@ -86,7 +87,10 @@ export async function unlock(code: string): Promise<Session> {
     await new Promise((r) => setTimeout(r, 800)); // slow down guessing
     throw new AuthError("הקוד לא נכון", 401, "locked");
   }
+  return newDevice();
+}
 
+async function newDevice(): Promise<Session> {
   const token = newDeviceToken();
   const ua = (await headers()).get("user-agent")?.slice(0, 300) ?? null;
   const device = must(

@@ -36,7 +36,7 @@ export async function GET() {
   const out: Record<string, unknown> = {
     SUPABASE_URL: url ? (urlProblem(url) ?? "תקין") : "חסר",
     SUPABASE_SECRET_KEY: key ? keyKind(key) : "חסר",
-    APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "חסר (אפשר גם אחרי שהמנהל/ת קבע/ה קוד באפליקציה)",
+    APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "לא מוגדר - נכנסים בלי קוד, רק עם שם (תקין)",
   };
   if (!url || !key || urlProblem(url)) return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 
