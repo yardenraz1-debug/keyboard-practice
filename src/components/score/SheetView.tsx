@@ -1,7 +1,8 @@
 "use client";
 
 // Sheet music: every page as an SVG. A vertical cursor glides along the music (like MuseScore),
-// the notes being played light up, and the page follows the cursor. Tap a note to jump there.
+// the notes being played light up, and the page follows the cursor. Tap anywhere on a line of music
+// to jump there (to the nearest note in time at that spot).
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { soundingAt, type ScoreModel } from "@/lib/score/model";
@@ -46,6 +47,27 @@ function measureStops(root: HTMLElement, model: ScoreModel): CursorStop[] {
   return stops;
 }
 
+/** The time at a tapped spot: the line whose staves are nearest, then the onset nearest to the tap on it. */
+export function timeAtPoint(stops: CursorStop[], x: number, y: number): number | null {
+  if (!stops.length) return null;
+  let best: CursorStop | null = null;
+  let bestDy = Infinity;
+  for (const s of stops) {
+    const dy = y < s.top ? s.top - y : y > s.top + s.height ? y - s.top - s.height : 0;
+    if (dy < bestDy) {
+      bestDy = dy;
+      best = s;
+    }
+  }
+  if (!best || bestDy > 24) return null; // a tap far from any music (title, margins)
+  let pick: CursorStop | null = null;
+  for (const s of stops) {
+    if (s.system !== best.system) continue;
+    if (!pick || Math.abs(s.x - x) < Math.abs(pick.x - x)) pick = s;
+  }
+  return pick ? pick.t : null;
+}
+
 /** Cursor x / top / height at time t: between the onset before and the one after, on the same line. */
 function cursorAt(stops: CursorStop[], t: number): { x: number; top: number; height: number } | null {
   if (!stops.length) return null;
@@ -69,6 +91,7 @@ function cursorAt(stops: CursorStop[], t: number): { x: number; top: number; hei
 export function SheetView({ pages, model, player, scroller }: { pages: string[]; model: ScoreModel; player: Player; scroller: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
+  const stopsRef = useRef<CursorStop[]>([]);
   const html = useMemo(() => pages.map((svg) => `<div class="sheet-page">${svg}</div>`).join(""), [pages]);
   const firstOn = useMemo(() => {
     const m = new Map<string, number>();
@@ -93,6 +116,7 @@ export function SheetView({ pages, model, player, scroller }: { pages: string[];
     const tick = () => {
       if (!measured) {
         stops = measureStops(root, model);
+        stopsRef.current = stops;
         measured = true;
       }
       const t = player.time;
@@ -146,9 +170,14 @@ export function SheetView({ pages, model, player, scroller }: { pages: string[];
         dir="ltr"
         className="sheet space-y-2"
         onClick={(e) => {
+          // A note exactly: its time. Anywhere else on a line: the nearest onset there.
           const note = (e.target as Element).closest?.(".note, .chord");
           const id = note?.classList.contains("chord") ? note.querySelector(".note")?.id : note?.id;
-          const t = id ? firstOn.get(id) : undefined;
+          let t = id ? firstOn.get(id) : undefined;
+          if (t === undefined && box.current) {
+            const r = box.current.getBoundingClientRect();
+            t = timeAtPoint(stopsRef.current, e.clientX - r.left, e.clientY - r.top) ?? undefined;
+          }
           if (t !== undefined) player.seek(t);
         }}
         dangerouslySetInnerHTML={{ __html: html }}

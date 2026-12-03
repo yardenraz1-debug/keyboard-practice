@@ -60,8 +60,7 @@ img {
   width: 100%;
   height: auto;
 }
-.sheet .note,
-.sheet .chord {
+.sheet svg {
   cursor: pointer;
 }
 .sheet g.playing,

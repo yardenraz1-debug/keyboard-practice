@@ -50,24 +50,6 @@ function useWakeLock(on: boolean) {
   }, [on]);
 }
 
-/** Full screen (Android). iPhone has no full screen for pages; there the home-screen app is already full screen. */
-function useFullscreen() {
-  const [can, setCan] = useState(false);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once on open
-    setCan(!!document.fullscreenEnabled);
-    const f = () => setOn(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", f);
-    return () => document.removeEventListener("fullscreenchange", f);
-  }, []);
-  const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else void document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-  };
-  return { can, on, toggle };
-}
-
 /**
  * Turn the screen sideways (or back) from a button: works even when the phone's auto-rotate is off,
  * and in an installed app that still has the old "portrait only" setting. Android only (iPhone has no
@@ -162,7 +144,6 @@ export default function PlayerPage() {
   const [starting, setStarting] = useState(false);
   const scroller = useRef<HTMLElement>(null);
   const sheetBox = useRef<HTMLDivElement>(null);
-  const fs = useFullscreen();
   const rot = useRotate();
 
   // Load: details -> file -> notation engine.
@@ -297,11 +278,6 @@ export default function PlayerPage() {
         {rot.can && (
           <button aria-label="סיבוב המסך" onClick={() => void rot.rotate()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl active:bg-accent-soft land:h-9 land:w-9">
             🔄
-          </button>
-        )}
-        {fs.can && (
-          <button aria-label={fs.on ? "יציאה ממסך מלא" : "מסך מלא"} onClick={fs.toggle} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl active:bg-accent-soft land:h-9 land:w-9">
-            {fs.on ? "🗗" : "⛶"}
           </button>
         )}
       </header>
