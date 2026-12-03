@@ -1,5 +1,6 @@
 # Sheet-music scanner: started by the app (POST /api/scans/[id]/start) for one scan.
 # Reads the page photos from Supabase with homr and writes the MusicXML back. See scanner/SETUP.md.
+# (A scanner on a home computer, scanner/worker.py, may take the scan first; then this run just ends.)
 name: scan
 
 on:

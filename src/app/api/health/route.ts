@@ -38,7 +38,8 @@ export async function GET() {
     SUPABASE_SECRET_KEY: key ? keyKind(key) : "חסר",
     APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "לא מוגדר - נכנסים בלי קוד, רק עם שם (תקין)",
     GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילומי אקורדים)",
-    GH_SCAN_TOKEN: process.env.GH_SCAN_TOKEN?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילום תווים, ראו scanner/SETUP.md)",
+    GH_SCAN_TOKEN: process.env.GH_SCAN_TOKEN?.trim() ? "מוגדר" : "חסר (לא חובה)",
+    SCAN_WORKER: process.env.SCAN_WORKER?.trim() === "1" ? "מוגדר (סורק במחשב בבית)" : "חסר (לא חובה)",
   };
   if (!url || !key || urlProblem(url)) return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 
@@ -55,6 +56,11 @@ export async function GET() {
           : `שגיאה: ${error.code ?? ""} ${error.message}`;
   }
   out.tables = tables;
+  if (process.env.SCAN_WORKER?.trim() === "1") {
+    const { data } = await db.from("app_settings").select("value").eq("key", "scanner_seen").maybeSingle();
+    const seen = (data as { value?: string } | null)?.value;
+    out.home_scanner = !seen ? "עוד לא התחבר" : Date.now() - new Date(seen).getTime() < 3 * 60_000 ? "דלוק ומחובר" : `כבוי (נראה לאחרונה ${seen})`;
+  }
   const { data: buckets, error: bErr } = await db.storage.listBuckets();
   out.storage = bErr ? `שגיאה: ${bErr.message}` : ["scores", "scans"].every((n) => (buckets ?? []).some((b) => b.name === n)) ? "תקין" : "חסר דלי אחסון (scores / scans) - צריך להריץ את supabase/schema.sql";
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });

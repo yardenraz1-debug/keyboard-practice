@@ -31,7 +31,17 @@ export interface ScanStatus {
   scoreId: string | null;
 }
 
-export const scannerConfigured = () => !!process.env.GH_SCAN_TOKEN?.trim();
+const githubScanner = () => !!process.env.GH_SCAN_TOKEN?.trim();
+/** A scanner on a home computer (scanner/worker.py) waits for scans; SCAN_WORKER=1 says one is set up. */
+const homeScanner = () => process.env.SCAN_WORKER?.trim() === "1";
+export const scannerConfigured = () => githubScanner() || homeScanner();
+
+/** When the home computer's scanner last said it's on (it writes "scanner_seen" every minute). */
+export async function scannerLastSeen(): Promise<string | null> {
+  if (!homeScanner()) return null;
+  const row = must(await db().from("app_settings").select("value").eq("key", "scanner_seen").maybeSingle()) as { value: string } | null;
+  return row?.value ?? "1970-01-01T00:00:00Z"; // never connected yet = off
+}
 
 async function own(ownerId: string, id: string): Promise<ScanRow> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new AppError("הסריקה לא נמצאה", 404);
@@ -41,7 +51,7 @@ async function own(ownerId: string, id: string): Promise<ScanRow> {
 }
 
 export async function createScan(ownerId: string, input: { pages?: unknown; title?: unknown }): Promise<ScanStatus> {
-  if (!scannerConfigured()) throw new AppError("הסורק עוד לא מחובר (GH_SCAN_TOKEN ב-Vercel, ראו scanner/SETUP.md)");
+  if (!scannerConfigured()) throw new AppError("הסורק עוד לא מחובר (ראו scanner/SETUP.md)");
   const pages = typeof input.pages === "number" ? Math.round(input.pages) : 0;
   if (pages < 1 || pages > 8) throw new AppError("אפשר 1 עד 8 עמודים");
   const title = typeof input.title === "string" ? input.title.replace(/\s+/g, " ").trim().slice(0, 120) || null : null;
@@ -87,11 +97,17 @@ export async function startScan(ownerId: string, id: string): Promise<ScanStatus
   const { data: files } = await db().storage.from(BUCKET).list(`${ownerId}/${id}`);
   if (files && files.length < scan.pages) throw new AppError("לא כל העמודים הועלו");
   must(await db().from("scans").update({ status: "queued", updated_at: new Date().toISOString() }).eq("id", id));
-  try {
-    await dispatch(id);
-  } catch (e) {
-    await db().from("scans").update({ status: "error", error: e instanceof Error ? e.message : "dispatch" }).eq("id", id);
-    throw e;
+  if (githubScanner()) {
+    try {
+      await dispatch(id);
+    } catch (e) {
+      // With a home scanner the scan still waits for it; without one, the error is the answer.
+      if (!homeScanner()) {
+        await db().from("scans").update({ status: "error", error: e instanceof Error ? e.message : "dispatch" }).eq("id", id);
+        throw e;
+      }
+      console.error("GitHub scanner not started:", e);
+    }
   }
   return view({ ...scan, status: "queued" });
 }
@@ -105,9 +121,10 @@ export async function scanStatus(ownerId: string, id: string): Promise<ScanStatu
     must(await db().from("scans").update({ score_id: score.id, result: null }).eq("id", id));
     scan = { ...scan, score_id: score.id };
   }
-  // A job that never started or got stuck.
+  // A job that never started or got stuck. A home scanner may be off for a while: a queued scan waits a day.
   const idle = Date.now() - new Date(scan.updated_at).getTime();
-  if ((scan.status === "queued" && idle > 15 * 60_000) || (scan.status === "running" && idle > 20 * 60_000)) {
+  const queueLimit = homeScanner() ? 24 * 60 * 60_000 : 15 * 60_000;
+  if ((scan.status === "queued" && idle > queueLimit) || (scan.status === "running" && idle > 20 * 60_000)) {
     const error = "הסורק לא סיים בזמן. אפשר לנסות שוב.";
     await db().from("scans").update({ status: "error", error }).eq("id", id);
     scan = { ...scan, status: "error", error };

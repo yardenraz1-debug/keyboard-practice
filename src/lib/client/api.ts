@@ -48,4 +48,6 @@ export interface Me {
   ai?: boolean;
   /** The sheet-music scanner is set up. */
   scanner?: boolean;
+  /** The home computer's scanner is on right now (null when there is none). */
+  scannerOnline?: boolean | null;
 }

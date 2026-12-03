@@ -26,6 +26,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export default function ScanPage() {
   const router = useRouter();
   const [scanner, setScanner] = useState<boolean | undefined>(undefined);
+  const [online, setOnline] = useState<boolean | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
@@ -35,7 +36,10 @@ export default function ScanPage() {
 
   useEffect(() => {
     api<Me>("/api/me")
-      .then((m) => setScanner(!!m.scanner))
+      .then((m) => {
+        setScanner(!!m.scanner);
+        setOnline(m.scannerOnline ?? null);
+      })
       .catch(() => setScanner(false));
     return () => {
       cancelled.current = true;
@@ -96,6 +100,10 @@ export default function ScanPage() {
         </div>
       )}
 
+      {scanner && online === false && (
+        <p className="rounded-2xl bg-amber-50 p-4 text-[15px] text-amber-900">המחשב עם הסורק כבוי או לא מחובר כרגע. אפשר לסרוק בכל זאת: הסריקה תחכה ותסתיים כשהמחשב יידלק.</p>
+      )}
+
       <section className="space-y-2 text-[15px] text-muted">
         <p>מצלמים דף תווים מודפס, והאפליקציה הופכת אותו לתווים חיים: עם צליל, סמן וחזרה על תיבות.</p>
         <ul className="list-disc space-y-1 ps-5">
@@ -141,7 +149,7 @@ export default function ScanPage() {
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-accent-soft border-t-accent" />
           <p className="font-medium">
             {stage.kind === "uploading" && `מעלה את התמונות: עמוד ${stage.page} מתוך ${stage.pages}`}
-            {stage.kind === "queued" && "מפעיל את הסורק... (עד דקה)"}
+            {stage.kind === "queued" && (online === false ? "מחכה שהמחשב עם הסורק יידלק..." : "מפעיל את הסורק...")}
             {stage.kind === "reading" && `קורא את התווים: עמוד ${stage.page} מתוך ${stage.pages}`}
           </p>
           {stage.kind === "reading" && (
