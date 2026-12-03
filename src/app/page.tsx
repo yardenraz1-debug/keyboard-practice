@@ -1,12 +1,15 @@
 "use client";
 
-// Home. Phase 1: the app opens, she is signed in, and it can be added to the home screen.
-// The practice button, pieces and metronome arrive in the next phases.
+// Home: greeting, (soon) the practice button, and her pieces.
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
-import { Loading, TopBar } from "@/components/ui";
+import { PieceCard } from "@/components/PieceCard";
+import { btn, Loading, TopBar } from "@/components/ui";
+import { api } from "@/lib/client/api";
 import { useMe } from "@/lib/client/useMe";
+import { PIECE_LABEL, type PieceStatus, type PieceSummary } from "@/lib/practice";
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -18,11 +21,64 @@ function greeting(): string {
 }
 
 const COMING = [
-  { icon: "🎼", title: "יצירות וקטעים", text: "לחלק כל יצירה לקטעים, עם מצב וטמפו יעד לכל קטע", phase: 2 },
   { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 3 },
   { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 4 },
   { icon: "🎸", title: "ייבוא אקורדים ותווים", text: "מקישור לאתר אקורדים, בעברית ובאנגלית", phase: 5 },
 ];
+
+function PiecesList() {
+  const [pieces, setPieces] = useState<PieceSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  useEffect(() => {
+    api<{ pieces: PieceSummary[] }>("/api/pieces")
+      .then((r) => setPieces(r.pieces))
+      .catch((e) => setError((e as Error).message));
+  }, []);
+
+  if (error) return <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>;
+  if (!pieces) return <Loading />;
+
+  const groups: PieceStatus[] = showArchived ? ["learning", "repertoire", "archived"] : ["learning", "repertoire"];
+  const archived = pieces.filter((p) => p.status === "archived").length;
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">היצירות שלי</h2>
+        <Link href="/pieces/new" className={btn.soft + " py-2"}>
+          ➕ יצירה חדשה
+        </Link>
+      </div>
+      {pieces.length === 0 && (
+        <Link href="/pieces/new" className="block rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">
+          <div className="text-3xl">🎼</div>
+          <div className="mt-1 font-medium">עוד אין יצירות</div>
+          <div className="text-sm">אפשר להוסיף יצירה ולחלק אותה לקטעים</div>
+        </Link>
+      )}
+      {groups.map((g) => {
+        const list = pieces.filter((p) => p.status === g);
+        if (!list.length) return null;
+        return (
+          <div key={g} className="space-y-2">
+            {(g !== "learning" || groups.some((x) => x !== "learning" && pieces.some((p) => p.status === x))) && (
+              <h3 className="pt-1 text-sm font-semibold text-muted">{PIECE_LABEL[g]}</h3>
+            )}
+            {list.map((p) => (
+              <PieceCard key={p.id} piece={p} />
+            ))}
+          </div>
+        );
+      })}
+      {archived > 0 && (
+        <button className="w-full py-2 text-sm text-muted" onClick={() => setShowArchived((v) => !v)}>
+          {showArchived ? "הסתרת הארכיון" : `בארכיון (${archived})`}
+        </button>
+      )}
+    </section>
+  );
+}
 
 export default function Home() {
   const { me, error } = useMe();
@@ -42,7 +98,6 @@ export default function Home() {
         <h1 className="text-2xl font-bold">
           {greeting()}, {firstName} 🎹
         </h1>
-        <p className="text-muted">זו גרסת הניסיון הראשונה. הכניסה והשמירה כבר עובדות.</p>
       </section>
 
       <button disabled className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-8 text-white opacity-60 shadow-sm">
@@ -50,6 +105,8 @@ export default function Home() {
         <span className="text-xl font-semibold">התחלת תרגול</span>
         <span className="text-sm opacity-90">בקרוב (שלב 3)</span>
       </button>
+
+      <PiecesList />
 
       <InstallCard compact />
 

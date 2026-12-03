@@ -47,6 +47,38 @@ alter table public.devices enable row level security;
 alter table public.app_settings enable row level security;
 alter table public.unlock_attempts enable row level security;
 
+-- Phase 2: pieces and their sections.
+-- A piece she is learning (or knows already). status: learning / repertoire (learned, keep up) / archived.
+create table if not exists public.pieces (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  title text not null,
+  composer text,
+  notes text,
+  status text not null default 'learning' check (status in ('learning', 'repertoire', 'archived')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists pieces_owner on public.pieces (owner_id, updated_at desc);
+
+-- A part of a piece ("bars 1-8", "chorus"). status: new / learning / almost / solid. Tempos in BPM.
+create table if not exists public.sections (
+  id uuid primary key default gen_random_uuid(),
+  piece_id uuid not null references public.pieces(id) on delete cascade,
+  name text not null,
+  position int not null default 0,
+  status text not null default 'new' check (status in ('new', 'learning', 'almost', 'solid')),
+  target_bpm int check (target_bpm between 20 and 300),
+  current_bpm int check (current_bpm between 20 and 300),
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists sections_piece on public.sections (piece_id, position);
+
+alter table public.pieces enable row level security;
+alter table public.sections enable row level security;
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;

@@ -9,7 +9,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Basics: code + name login, data saved online, installable, settings | Done |
-| 2 | Pieces and sections (status, target tempo) | |
+| 2 | Pieces and sections (status, target tempo) | Done |
 | 3 | One-tap practice timer, note for next time | |
 | 4 | Metronome, tempo per section, progress | |
 | 5 | Import chords and notes (link or pasted text, Hebrew and English) | |
@@ -26,6 +26,21 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
 `vercel.json` has a daily cron (`/api/cron/keepalive`) so the free Supabase project never pauses.
+
+## Pieces and sections (phase 2)
+
+- **Home** lists her pieces, grouped "בלמידה" / "ברפרטואר" (learned, keep up), archive hidden behind a button. Each card shows a bar of its sections by status.
+- **New piece** (`/pieces/new`): name, composer, and sections split by bars (40 bars, 8 per section -> "תיבות 1-8" ...), by a list of names, or later.
+- **Piece** (`/p/[id]`): sections with status (חדש / בלמידה / כמעט / שולטת), target tempo and notes. Tap a section to change it (status is one tap), ↕️ to reorder, ✏️ to edit the piece, move it to repertoire/archive or delete it.
+- Tables `pieces` and `sections` (in `supabase/schema.sql`; `current_bpm` is filled by the metronome in phase 4). Shared rules in `src/lib/practice.ts`, queries in `src/lib/server/pieces.ts`, always scoped to the signed-in person.
+
+| Route | What |
+|---|---|
+| `GET/POST /api/pieces` | My pieces with counts / new `{title, composer?, sections?: string[]}` |
+| `GET/PATCH/DELETE /api/pieces/[id]` | Piece with sections / edit `{title?, composer?, notes?, status?}` / delete |
+| `POST /api/pieces/[id]/sections` `{names}` | Add sections at the end |
+| `POST /api/pieces/[id]/sections/order` `{ids}` | New order |
+| `PATCH/DELETE /api/sections/[id]` | Edit `{name?, status?, target_bpm?, current_bpm?, notes?}` / delete |
 
 ## Login
 
