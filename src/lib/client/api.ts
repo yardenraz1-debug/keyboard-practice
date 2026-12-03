@@ -44,4 +44,8 @@ export interface Me {
   codeSet?: boolean;
   unlocked: boolean;
   user: { id: string; full_name: string; is_admin: boolean } | null;
+  /** AI is set up (reading chord-sheet photos). */
+  ai?: boolean;
+  /** Address of the sheet-music scanner, when set up. */
+  scanner?: string | null;
 }

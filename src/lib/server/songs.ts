@@ -4,6 +4,7 @@ import { db, must } from "./db";
 import { FetchError, fetchPage } from "./fetchPage";
 import { AppError } from "./http";
 import { chordsUsed, toChordPro } from "../chords";
+import { aiEnabled, GeminiError, generateJson } from "./gemini";
 import { songFromHtml } from "../songPage";
 
 export interface SongSettings {
@@ -47,8 +48,48 @@ export async function getSong(ownerId: string, id: string): Promise<Song> {
   return row;
 }
 
-/** New song from pasted text, or from a link (the chord sheet is found in the page). */
-export async function createSong(ownerId: string, input: { url?: unknown; text?: unknown; title?: unknown; artist?: unknown }): Promise<Song> {
+const PHOTO_PROMPT = `You read photos of song sheets with chords (Hebrew or English): a songbook page, a printout, a screen.
+Write the song in ChordPro: every chord in square brackets right before the letter it stands above, e.g. "[Am]שלום [G]עולם" or "[C]Twinkle [G]twinkle".
+Rules:
+- Keep the words exactly as printed (Hebrew in normal reading order), one printed line per line, an empty line between verses.
+- Chord names in English letters as printed (Am, G7, F#m, Bb, Dsus4, C/E). Never invent or simplify chords.
+- A line with chords and no words (intro, between verses): "[Am] [G] [F]". Keep labels like "פתיחה:" or "Intro:" before them.
+- Section titles ("פזמון:", "בית 2", "Chorus") on their own line.
+- Several photos are pages of the same song, in order.
+- Leave out page numbers, headers, footers, guitar tabs and fingering diagrams.
+title and artist: as printed, or empty.`;
+
+const PHOTO_SCHEMA = {
+  type: "object",
+  properties: { title: { type: "string" }, artist: { type: "string" }, chordpro: { type: "string" } },
+  required: ["chordpro"],
+};
+
+/** Photos of a chord sheet -> ChordPro, read by Gemini (free key, GEMINI_API_KEY). */
+async function songFromPhotos(images: string[]): Promise<{ content: string; title?: string; artist?: string }> {
+  if (!aiEnabled()) throw new AppError("קריאת צילומים צריכה מפתח AI חינמי (GEMINI_API_KEY ב-Vercel, אותו מפתח כמו בספר המתכונים).");
+  const parts = images.slice(0, 4).map((url) => {
+    const m = url.match(/^data:(image\/[a-z+]+);base64,(.+)$/);
+    if (!m) throw new AppError("תמונה לא תקינה");
+    return { inlineData: { mimeType: m[1], data: m[2] } };
+  });
+  try {
+    const r = await generateJson<{ title?: string; artist?: string; chordpro: string }>({
+      system: PHOTO_PROMPT,
+      parts: [...parts, { text: "Write this song in ChordPro." }],
+      schema: PHOTO_SCHEMA,
+      timeoutMs: 55_000,
+      perCallMs: 40_000,
+    });
+    return { content: toChordPro(r.chordpro ?? ""), title: r.title, artist: r.artist };
+  } catch (e) {
+    if (e instanceof GeminiError) throw new AppError(e.message);
+    throw e;
+  }
+}
+
+/** New song from pasted text, a link (the chord sheet is found in the page) or photos (read by AI). */
+export async function createSong(ownerId: string, input: { url?: unknown; text?: unknown; images?: unknown; title?: unknown; artist?: unknown }): Promise<Song> {
   let content: string;
   let title = clean(input.title, 120);
   let artist = clean(input.artist, 120);
@@ -70,6 +111,12 @@ export async function createSong(ownerId: string, input: { url?: unknown; text?:
     content = found.content;
     title = title ?? clean(found.title, 120);
     artist = artist ?? clean(found.artist, 120);
+  } else if (Array.isArray(input.images) && input.images.length) {
+    const found = await songFromPhotos(input.images.filter((x): x is string => typeof x === "string"));
+    content = found.content;
+    title = title ?? clean(found.title, 120);
+    artist = artist ?? clean(found.artist, 120);
+    if (!chordsUsed(content).length) throw new AppError("לא הצלחתי לקרוא אקורדים בתמונה. כדאי לצלם ישר, באור טוב, שהדף ימלא את התמונה.");
   } else if (typeof input.text === "string" && input.text.trim()) {
     let text = input.text.slice(0, MAX_CONTENT).replace(/^\s+/, "");
     if (!title) {
@@ -82,7 +129,7 @@ export async function createSong(ownerId: string, input: { url?: unknown; text?:
       }
     }
     content = toChordPro(text);
-  } else throw new AppError("צריך קישור או טקסט של השיר");
+  } else throw new AppError("צריך קישור, טקסט או צילום של השיר");
 
   if (!chordsUsed(content).length) throw new AppError("לא מצאתי אקורדים בטקסט. אקורדים צריכים להיות בשורה משלהם מעל המילים, או בסוגריים מרובעים כמו [Am].");
   const row = must(

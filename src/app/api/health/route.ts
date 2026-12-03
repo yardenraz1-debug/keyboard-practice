@@ -37,6 +37,8 @@ export async function GET() {
     SUPABASE_URL: url ? (urlProblem(url) ?? "תקין") : "חסר",
     SUPABASE_SECRET_KEY: key ? keyKind(key) : "חסר",
     APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "לא מוגדר - נכנסים בלי קוד, רק עם שם (תקין)",
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילומי אקורדים)",
+    OMR_URL: process.env.OMR_URL?.trim() ? "מוגדר" : "חסר (לא חובה: צריך רק לצילום תווים)",
   };
   if (!url || !key || urlProblem(url)) return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 

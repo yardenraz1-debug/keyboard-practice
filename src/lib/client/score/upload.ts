@@ -16,7 +16,7 @@ export interface ScoreInfo {
   created_at: string;
 }
 
-export async function uploadScore(file: File, pieceId?: string): Promise<ScoreInfo> {
+export async function uploadScore(file: File, pieceId?: string, source?: "scan"): Promise<ScoreInfo> {
   if (file.size > 4 * 1024 * 1024) throw new ApiError("הקובץ גדול מדי (עד 4 MB)", 413);
   let res: Response;
   try {
@@ -26,6 +26,7 @@ export async function uploadScore(file: File, pieceId?: string): Promise<ScoreIn
         "Content-Type": "application/octet-stream",
         "X-File-Name": encodeURIComponent(file.name),
         ...(pieceId ? { "X-Piece-Id": pieceId } : {}),
+        ...(source ? { "X-Score-Source": source } : {}),
       },
       body: file,
     });

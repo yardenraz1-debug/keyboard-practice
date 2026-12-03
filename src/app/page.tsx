@@ -105,7 +105,12 @@ function PiecesList() {
         </div>
         <span className="text-xl text-accent">←</span>
       </Link>
-      <UploadScoreButton className={btn.ghost + " w-full"} label="📂 פתיחת קובץ תווים משלך (MusicXML / MIDI)" onDone={(s) => router.push(`/s/${s.id}`)} />
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/scan" className={btn.ghost + " text-[15px]"}>
+          📷 צילום תווים
+        </Link>
+        <UploadScoreButton className={btn.ghost + " w-full text-[15px]"} label="📂 קובץ תווים" onDone={(s) => router.push(`/s/${s.id}`)} />
+      </div>
       {pieces.length === 0 && (
         <Link href="/pieces/new" className="block rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">
           <div className="text-3xl">🎼</div>

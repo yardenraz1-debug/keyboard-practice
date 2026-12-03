@@ -1,10 +1,10 @@
-// GET: my songs. POST { url } or { text, title?, artist? }: a new song.
+// GET: my songs. POST { url } or { text, title?, artist? } or { images: dataURL[] }: a new song.
 import { connection } from "next/server";
 import { requireUser } from "@/lib/server/auth";
 import { handle, readJson } from "@/lib/server/http";
 import { createSong, listSongs } from "@/lib/server/songs";
 
-export const maxDuration = 30;
+export const maxDuration = 60; // reading photos with AI can take a while
 
 export async function GET() {
   await connection();

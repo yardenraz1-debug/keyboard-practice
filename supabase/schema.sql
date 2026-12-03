@@ -89,7 +89,7 @@ create table if not exists public.scores (
   format text not null check (format in ('musicxml', 'mxl', 'mei', 'krn', 'abc', 'midi')),
   path text not null,                    -- in the private 'scores' bucket
   bytes int,
-  source text not null default 'upload', -- upload / library (phase 4)
+  source text not null default 'upload', -- upload / library (phase 4) / scan (a photo read by the scanner)
   source_url text,
   created_at timestamptz not null default now()
 );

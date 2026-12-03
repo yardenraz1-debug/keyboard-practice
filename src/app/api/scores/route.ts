@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     const data = Buffer.from(await request.arrayBuffer());
     const fileName = decodeURIComponent(request.headers.get("x-file-name") ?? "");
     const pieceId = request.headers.get("x-piece-id") || null;
-    return Response.json({ score: await saveScore(user.id, { fileName, data, pieceId }) }, { status: 201 });
+    const source = request.headers.get("x-score-source") === "scan" ? "scan" : "upload";
+    return Response.json({ score: await saveScore(user.id, { fileName, data, pieceId, source }) }, { status: 201 });
   });
 }

@@ -130,6 +130,7 @@ export default function PlayerPage() {
   const [loaded, setLoaded] = useState<LoadedScore | null>(null);
   const [sections, setSections] = useState<Section[] | null>(null);
   const [splitAsked, setSplitAsked] = useState(false);
+  const [scanNote, setScanNote] = useState(true);
   const [stage, setStage] = useState("טוען...");
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("sheet");
@@ -309,6 +310,11 @@ export default function PlayerPage() {
         )}
       </main>
 
+      {info.source === "scan" && scanNote && (
+        <button className="z-30 shrink-0 bg-amber-50 px-4 py-2 text-start text-[13px] text-amber-900" onClick={() => setScanNote(false)}>
+          📷 התווים נסרקו מתמונה ועלולות להיות בהם טעויות (בערך תו אחד מכל עשרה). כדאי להקשיב ולהשוות לדף. ✕
+        </button>
+      )}
       {offerSplit && (
         <div className="z-30 flex shrink-0 items-center gap-2 bg-accent-soft px-4 py-2 text-[14px] land:py-0.5 land:text-[13px]">
           <span className="min-w-0 flex-1 land:truncate">

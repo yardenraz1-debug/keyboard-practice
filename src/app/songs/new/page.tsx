@@ -6,9 +6,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { btn, field, Tabs, TopBar } from "@/components/ui";
-import { api, ApiError } from "@/lib/client/api";
+import { api, ApiError, type Me } from "@/lib/client/api";
+import { shrinkPhoto } from "@/lib/client/images";
 
-type Mode = "link" | "text";
+type Mode = "link" | "text" | "photo";
 
 const SITES = [
   { label: "Tab4u", q: (s: string) => `${s} אקורדים site:tab4u.com` },
@@ -27,9 +28,17 @@ function NewSong() {
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ai, setAi] = useState<boolean | null>(null);
   const started = useRef(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    api<Me>("/api/me")
+      .then((m) => setAi(!!m.ai))
+      .catch(() => setAi(false));
+  }, []);
 
   async function save(body: Record<string, unknown>) {
     setBusy(true);
@@ -110,11 +119,58 @@ function NewSong() {
           value={mode}
           onChange={setMode}
           items={[
-            ["link", "קישור לשיר"],
-            ["text", "הדבקת מילים ואקורדים"],
+            ["link", "קישור"],
+            ["text", "טקסט"],
+            ["photo", "📷 צילום"],
           ]}
         />
-        {mode === "link" ? (
+        {mode === "photo" ? (
+          <div className="space-y-3">
+            <p className="text-[15px] text-muted">צילום של דף שיר עם אקורדים (שירון, דף מודפס, מסך). אפשר כמה עמודים של אותו שיר, לפי הסדר.</p>
+            {ai === false && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">קריאת צילומים צריכה מפתח AI חינמי ב-Vercel (GEMINI_API_KEY, אותו מפתח כמו בספר המתכונים).</p>}
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                setPhotos((p) => [...p, ...files].slice(0, 4));
+              }}
+            />
+            {photos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {photos.map((f, i) => (
+                  <button key={i} className="relative rounded-xl bg-accent-soft px-3 py-2 text-sm" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}>
+                    📄 עמוד {i + 1} ✕
+                  </button>
+                ))}
+              </div>
+            )}
+            <button className={btn.soft + " w-full"} disabled={photos.length >= 4} onClick={() => photoInput.current?.click()}>
+              {photos.length ? "➕ עוד עמוד" : "📷 צילום או בחירת תמונה"}
+            </button>
+            <button
+              className={btn.primary + " w-full"}
+              disabled={busy || !photos.length || ai === false}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  const images = await Promise.all(photos.map(shrinkPhoto));
+                  await save({ images, title, artist });
+                } catch {
+                  setError("לא הצלחתי לקרוא את התמונה");
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "קורא את השיר מהתמונה (עד דקה)..." : "קריאת השיר מהתמונה"}
+            </button>
+          </div>
+        ) : mode === "link" ? (
           <form
             className="space-y-3"
             onSubmit={(e) => {
