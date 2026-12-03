@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-verovio.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-verovio.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,10 +13,12 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
+    "@tonejs/midi": "^2.0.28",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "verovio": "^6.4.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

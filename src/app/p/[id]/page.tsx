@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { AddSectionsSheet } from "@/components/AddSectionsSheet";
 import { StatusBar } from "@/components/PieceCard";
 import { PieceSheet } from "@/components/PieceSheet";
+import { PieceScores } from "@/components/score/PieceScores";
 import { SectionSheet } from "@/components/SectionSheet";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
@@ -83,6 +84,8 @@ export default function PiecePage() {
         )}
         {piece.notes && <p className="whitespace-pre-line rounded-2xl bg-card p-3 text-[15px] ring-1 ring-line">{piece.notes}</p>}
       </section>
+
+      <PieceScores pieceId={piece.id} />
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">

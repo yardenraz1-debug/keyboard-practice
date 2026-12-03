@@ -8,11 +8,12 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | Basics: code + name login, data saved online, installable, settings | Done |
+| 1 | Basics: name login (code optional), data saved online, installable, settings | Done |
 | 2 | Pieces and sections (status, target tempo) | Done |
-| 3 | One-tap practice timer, note for next time | |
-| 4 | Metronome, tempo per section, progress | |
-| 5 | Import chords and notes (link or pasted text, Hebrew and English) | |
+| 3 | Live notes player: sheet music with the current note lit, piano sound, speed, bar loops, one-hand practice, falling notes; opens MusicXML / MIDI / MEI / Humdrum / ABC | Done |
+| 4 | Classical library search (Mutopia, KernScores), straight into the player | |
+| 5 | Songs: search chord sites in the app, one-tap import, transpose, auto-scroll | |
+| 6 | Practice timer and metronome, linked to the player | |
 
 ## Setup
 
@@ -26,6 +27,22 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
 `vercel.json` has a daily cron (`/api/cron/keepalive`) so the free Supabase project never pauses.
+
+## Live notes player (phase 3)
+
+- **Open a file**: "📂 פתיחת קובץ תווים" on the home screen (makes a new piece) or "➕ הוספת קובץ תווים" on a piece. MusicXML (`.musicxml`, `.xml`, `.mxl`), MIDI (`.mid`), MEI, Humdrum (`.krn`), ABC, up to 4 MB. Saved in the private `scores` bucket (`src/lib/server/scores.ts`); title and composer are read from inside the file when there.
+- **Player** (`/s/[id]`): the sheet is drawn by [Verovio](https://www.verovio.org) (LGPL) in the browser, laid out for the phone's width, zoom 🔍. While playing, the sounding notes light up and the page follows; tap a note to jump there. "מקלדת" shows falling notes on a keyboard (right hand purple, left teal). MIDI files have no sheet, only the keyboard.
+- **Practice controls**: speed 25-150% (🐢 / 🐇, with the BPM), 🔁 loop bars (by number, or one of the piece's sections named like "תיבות 9-16"), one-hand mode (her hand is silent, the other plays), back to start. The screen stays on while playing.
+- **How**: `src/lib/score/model.ts` turns Verovio's timemap (or a MIDI file) into one timeline of notes with staff and bar numbers (unit-tested); `src/lib/client/score/player.ts` schedules them on Web Audio a quarter second ahead; `piano.ts` plays recorded piano samples (FluidR3 GM by Frank Wen, CC BY 3.0, every 3rd note in `public/piano`, pitched in between).
+- Verovio's engine (`verovio-module.mjs`, and `verovio-module-hum.mjs` for Humdrum) is copied to `public/verovio` before `dev`/`build` (`scripts/copy-verovio.mjs`, not committed) and cached by the service worker after the first open. When upgrading Verovio, bump `VERSION` in `public/sw.js`.
+- iPhone: sound plays even with the silent switch on (`navigator.audioSession`, iOS 17+).
+
+| Route | What |
+|---|---|
+| `GET /api/scores?pieceId=` | My score files |
+| `POST /api/scores` | Upload: raw bytes, `X-File-Name`, optional `X-Piece-Id` |
+| `GET/DELETE /api/scores/[id]` | Details / delete |
+| `GET /api/scores/[id]/file` | The file |
 
 ## Pieces and sections (phase 2)
 

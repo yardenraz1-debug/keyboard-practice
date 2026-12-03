@@ -102,6 +102,8 @@ export async function updatePiece(
 
 export async function deletePiece(ownerId: string, id: string): Promise<void> {
   await ownPiece(ownerId, id);
+  const { deletePieceScores } = await import("./scores");
+  await deletePieceScores(ownerId, id);
   must(await db().from("pieces").delete().eq("id", id).eq("owner_id", ownerId));
 }
 

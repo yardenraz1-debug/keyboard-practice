@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
 import { PieceCard } from "@/components/PieceCard";
+import { UploadScoreButton } from "@/components/score/UploadScoreButton";
+import { useRouter } from "next/navigation";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useMe } from "@/lib/client/useMe";
@@ -21,12 +23,14 @@ function greeting(): string {
 }
 
 const COMING = [
-  { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 3 },
-  { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 4 },
-  { icon: "🎸", title: "ייבוא אקורדים ותווים", text: "מקישור לאתר אקורדים, בעברית ובאנגלית", phase: 5 },
+  { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 6 },
+  { icon: "🔎", title: "ספריית יצירות קלאסיות", text: "חיפוש יצירות לפסנתר ופתיחה ישר בנגן", phase: 4 },
+  { icon: "🎸", title: "שירים ואקורדים", text: "חיפוש באתרי אקורדים, ייבוא בלחיצה, טרנספוזיציה וגלילה", phase: 5 },
+  { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 6 },
 ];
 
 function PiecesList() {
+  const router = useRouter();
   const [pieces, setPieces] = useState<PieceSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -50,6 +54,7 @@ function PiecesList() {
           ➕ יצירה חדשה
         </Link>
       </div>
+      <UploadScoreButton className={btn.ghost + " w-full"} label="📂 פתיחת קובץ תווים (MusicXML / MIDI)" onDone={(s) => router.push(`/s/${s.id}`)} />
       {pieces.length === 0 && (
         <Link href="/pieces/new" className="block rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">
           <div className="text-3xl">🎼</div>
@@ -103,7 +108,7 @@ export default function Home() {
       <button disabled className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-8 text-white opacity-60 shadow-sm">
         <span className="text-4xl">▶</span>
         <span className="text-xl font-semibold">התחלת תרגול</span>
-        <span className="text-sm opacity-90">בקרוב (שלב 3)</span>
+        <span className="text-sm opacity-90">בקרוב (שלב 6)</span>
       </button>
 
       <PiecesList />

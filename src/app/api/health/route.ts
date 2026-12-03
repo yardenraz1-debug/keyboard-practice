@@ -2,7 +2,7 @@
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections"];
+export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores"];
 
 function keyKind(key: string): string {
   if (key.startsWith("sb_secret_")) return "secret (תקין)";
@@ -53,5 +53,7 @@ export async function GET() {
           : `שגיאה: ${error.code ?? ""} ${error.message}`;
   }
   out.tables = tables;
+  const { data: buckets, error: bErr } = await db.storage.listBuckets();
+  out.storage = bErr ? `שגיאה: ${bErr.message}` : (buckets ?? []).some((b) => b.name === "scores") ? "תקין" : "חסר הדלי scores - צריך להריץ את supabase/schema.sql";
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }

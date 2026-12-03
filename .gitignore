@@ -42,3 +42,6 @@ next-env.d.ts
 
 # saved test pages (third-party content, not committed)
 /fixtures/
+
+# copied from node_modules by scripts/copy-verovio.mjs
+/public/verovio/

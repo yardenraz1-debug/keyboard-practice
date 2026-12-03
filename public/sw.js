@@ -1,7 +1,7 @@
 // Service worker: lets the installed app open fast and show its screens without internet.
 // Screens: network first, saved copy when offline. App code and icons: saved copy first.
 // API answers are never cached here (practice data always comes from the server).
-const VERSION = "kp-v1";
+const VERSION = "kp-v2";
 const SHELL = ["/", "/login", "/settings", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -43,7 +43,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || /\.(png|svg|woff2?)$/.test(url.pathname)) {
+  // App code, icons, the notation engine (/verovio, large: kept after the first load) and piano samples.
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/verovio/") ||
+    url.pathname.startsWith("/piano/") ||
+    /\.(png|svg|woff2?)$/.test(url.pathname)
+  ) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

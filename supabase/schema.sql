@@ -79,6 +79,29 @@ create index if not exists sections_piece on public.sections (piece_id, position
 alter table public.pieces enable row level security;
 alter table public.sections enable row level security;
 
+-- Phase 3: score files (sheet music / MIDI) she can play along with. A score usually belongs to a piece.
+create table if not exists public.scores (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  piece_id uuid references public.pieces(id) on delete set null,
+  title text not null,
+  composer text,
+  format text not null check (format in ('musicxml', 'mxl', 'mei', 'krn', 'abc', 'midi')),
+  path text not null,                    -- in the private 'scores' bucket
+  bytes int,
+  source text not null default 'upload', -- upload / library (phase 4)
+  source_url text,
+  created_at timestamptz not null default now()
+);
+create index if not exists scores_owner on public.scores (owner_id, created_at desc);
+create index if not exists scores_piece on public.scores (piece_id);
+alter table public.scores enable row level security;
+
+-- Private storage bucket for the files (served through the app to their owner only).
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('scores', 'scores', false, 10485760)
+on conflict (id) do nothing;
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;

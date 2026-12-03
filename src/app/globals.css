@@ -44,3 +44,25 @@ img {
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* Sheet music (Verovio SVG). */
+.sheet .sheet-page {
+  background: #fff;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sheet .note,
+.sheet .chord {
+  cursor: pointer;
+}
+.sheet g.playing,
+.sheet g.playing * {
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
+}

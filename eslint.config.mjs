@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party engine copied from node_modules (scripts/copy-verovio.mjs).
+    "public/verovio/**",
   ]),
 ]);
 
