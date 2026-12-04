@@ -164,6 +164,14 @@ export const CHORD_TYPES: ChordType[] = [
   { id: "maj9", suffix: "maj9", he: "מז'ור 9", tones: [R, M3, P5, t(11, 7), t(14, 9)] },
   { id: "m9", suffix: "m9", he: "מינור 9", tones: [R, m3, P5, t(10, 7), t(14, 9)] },
   { id: "5", suffix: "5", he: "אקורד כוח (בלי טרצה)", tones: [R, P5], feel: "חזק, ניטרלי" },
+  // Jazz and soul colours.
+  { id: "69", suffix: "69", he: "מז'ור 6/9", tones: [R, M3, P5, t(9, 6), t(14, 9)], feel: "פתוח, ג'אזי, טוניקה רכה" },
+  { id: "m11", suffix: "m11", he: "מינור 11", tones: [R, m3, P5, t(10, 7), t(14, 9), t(17, 11)], feel: "רך ומרחף, סול וניאו-סול" },
+  { id: "13", suffix: "13", he: "דומיננטי 13", tones: [R, M3, P5, t(10, 7), t(14, 9), t(21, 13)], feel: "דומיננטה עשירה, ג'אז וגוספל" },
+  { id: "7b9", suffix: "7b9", he: "דומיננטי עם נונה קטנה", tones: [R, M3, P5, t(10, 7), t(13, 9)], feel: "מתח כהה, מוביל לטוניקה מינורית" },
+  { id: "7#9", suffix: "7#9", he: "דומיננטי עם נונה מוגדלת", tones: [R, M3, P5, t(10, 7), t(15, 9)], feel: "בלוזי וחריף" },
+  { id: "9sus4", suffix: "9sus4", he: "נונה עם sus4", tones: [R, t(5, 4), P5, t(10, 7), t(14, 9)], feel: "דומיננטה רכה, \"4 מעל 5\" בגוספל" },
+  { id: "maj7#11", suffix: "maj7#11", he: "מז'ור 7 עם 11#", tones: [R, M3, P5, t(11, 7), t(18, 11)], feel: "לידי, בהיר ומודרני" },
 ];
 
 export const chordType = (id: string) => CHORD_TYPES.find((c) => c.id === id);
@@ -336,7 +344,7 @@ export function fingering(midis: number[], hand: Hand): number[] {
     if (hand === "right") return midis[3] - midis[2] <= 2 ? [1, 2, 4, 5] : [1, 2, 3, 5];
     return midis[1] - midis[0] <= 2 ? [5, 4, 2, 1] : [5, 3, 2, 1];
   }
-  return hand === "right" ? [1, 2, 3, 4, 5].slice(0, n) : [5, 4, 3, 2, 1].slice(5 - n);
+  return hand === "right" ? [1, 2, 3, 4, 5].slice(0, n) : [5, 4, 3, 2, 1].slice(0, n);
 }
 
 /** Close shape of `pcsInOrder` starting from the first one, its lowest note in [lo, lo+11]. */
@@ -351,7 +359,14 @@ function stack(pcsInOrder: number[], lo: number): number[] {
   return out;
 }
 
-const INVERSION_LABELS = ["מצב יסודי", "היפוך ראשון", "היפוך שני", "היפוך שלישי"];
+/** Which position a chord is in, by its bottom note: root -> מצב יסודי, 3rd -> היפוך ראשון... */
+function positionName(bottom: ChordTone): string {
+  if (bottom.degree === 1) return "מצב יסודי";
+  if (bottom.degree === 3 || ((bottom.degree === 2 || bottom.degree === 4) && bottom.semis < 12)) return "היפוך ראשון";
+  if (bottom.degree === 5) return "היפוך שני";
+  if (bottom.degree === 7 || (bottom.degree === 6 && bottom.semis < 12)) return "היפוך שלישי";
+  return `${degreeName(bottom.degree, bottom.semis)} בבס`;
+}
 
 /**
  * Every practical way to play a chord: each inversion in the right hand and in the left hand, with
@@ -371,41 +386,46 @@ export function voicings(root: string, type: ChordType): Voicing[] {
     return midis.map((m, i) => ({ midi: m, name: name(m), finger: f[i], hand }));
   };
   const out: Voicing[] = [];
-  const pcs = tones.map((x) => (rootPc + x.semis) % 12);
+  // Tones in close order from the root (an added 9th sits next to the root: C D E G, not C E G D).
+  const sorted = [...tones].sort((a, b) => (a.semis % 12) - (b.semis % 12));
   const big = tones.length >= 5;
+  const rotations = (list: ChordTone[], lo: number) =>
+    list.map((_, i) => {
+      const order = [...list.slice(i), ...list.slice(0, i)];
+      const midis = stack(order.map((x) => (rootPc + x.semis) % 12), lo);
+      return { bottom: order[0], midis, span: midis[midis.length - 1] - midis[0] };
+    });
 
   if (!big) {
     // One hand: each inversion, right hand around middle C, left hand an octave lower.
-    pcs.forEach((_, inv) => {
-      const order = [...pcs.slice(inv), ...pcs.slice(0, inv)];
-      const rh = stack(order, 57); // bottom note A3..G#4
-      const lh = rh.map((m) => m - 12);
-      const bottom = tones[inv];
-      const label = INVERSION_LABELS[inv] ?? `היפוך ${inv}`;
-      const hint = inv === 0 ? "השורש בבס: הצליל הכי יציב" : `${degreeName(bottom.degree, bottom.semis)} בבס`;
-      out.push({ id: `rh${inv}`, label, hint, hands: "right", notes: place(rh, "right") });
-      out.push({ id: `lh${inv}`, label, hint, hands: "left", notes: place(lh, "left") });
+    rotations(sorted, 57).forEach(({ bottom, midis }, i) => {
+      const label = positionName(bottom);
+      const hint = bottom.degree === 1 ? "השורש בבס: הצליל הכי יציב" : `${degreeName(bottom.degree, bottom.semis)} בבס`;
+      out.push({ id: `rh${i}`, label, hint, hands: "right", notes: place(midis, "right") });
+      out.push({ id: `lh${i}`, label, hint, hands: "left", notes: place(midis.map((m) => m - 12), "left") });
     });
   }
 
   // Two hands: the chord's close shape near middle C in the right hand, the root in the left hand below it
-  // (with its octave when there's room). 9th chords: the right hand leaves out the root.
-  const upperTones = big ? tones.filter((x) => x.degree !== 1) : tones;
-  const upperPcs = upperTones.map((x) => (rootPc + x.semis) % 12);
-  upperPcs
-    .map((_, inv) => ({ inv, rh: stack([...upperPcs.slice(inv), ...upperPcs.slice(0, inv)], 60) }))
-    .map((x) => ({ ...x, d: Math.abs(x.rh.reduce((a, b) => a + b, 0) / x.rh.length - 66) }))
+  // (with its octave when there's room). Big chords: the right hand leaves out the root (and the fifth
+  // when there would be more than four notes).
+  let upper = big ? sorted.filter((x) => x.degree !== 1) : sorted;
+  if (upper.length > 4) upper = upper.filter((x) => !(x.degree === 5 && x.semis === 7));
+  const shapes = rotations(upper, 60);
+  const playable = shapes.filter((x) => x.span <= 12);
+  (playable.length ? playable : shapes)
+    .map((x) => ({ ...x, d: Math.abs(x.midis.reduce((a, b) => a + b, 0) / x.midis.length - 66) + (x.span > 10 ? 2 : 0) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 2)
-    .forEach(({ inv, rh }, i) => {
+    .forEach(({ bottom, midis: rh }, i) => {
       let top = rh[0] - 3;
       while ((((top - rootPc) % 12) + 12) % 12 !== 0) top--;
       if (top > 59) top -= 12;
       const lh = top - 12 >= 33 ? [top - 12, top] : [top];
-      const bottom = upperTones[inv];
+      const pos = positionName(bottom);
       out.push({
         id: `both${i}`,
-        label: big ? `שתי ידיים: ${degreeName(bottom.degree, bottom.semis)} בתחתית יד ימין` : `שתי ידיים: יד ימין ב${INVERSION_LABELS[inv]}`,
+        label: !big && /^(מצב|היפוך)/.test(pos) ? `שתי ידיים: יד ימין ב${pos}` : `שתי ידיים: ${degreeName(bottom.degree, bottom.semis)} בתחתית יד ימין`,
         hint: big ? "יד שמאל: השורש. יד ימין: שאר הצלילים, בלי השורש" : "יד שמאל: השורש באוקטבה. יד ימין: האקורד, קרוב לדו האמצעי",
         hands: "both",
         notes: [...place(lh, "left"), ...place(rh, "right")],

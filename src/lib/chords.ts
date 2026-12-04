@@ -6,7 +6,7 @@
 
 const NOTE_RE = "[A-G](?:#|b)?";
 const QUALITY_RE =
-  "(?:maj|Maj|M|min|m|dim|aug|sus|add|°|ø|\\+|-)?(?:\\d{1,2})?(?:(?:maj|sus|add|b|#|\\+|-|no|omit|dim|aug|M)?\\d{1,2})*(?:\\([^)\\s]{1,8}\\))?";
+  "(?:maj|Maj|M|min|m|dim|aug|sus|add|°|ø|\\+|-)?(?:\\d{1,2})?(?:(?:maj|Maj|sus|add|b|#|\\+|-|no|omit|dim|aug|M)?\\d{1,2})*(?:\\([^)\\s]{1,8}\\))?";
 const CHORD_RE = new RegExp(`^(${NOTE_RE})(${QUALITY_RE})(?:\\/(${NOTE_RE}))?$`);
 
 export interface ParsedChord {
@@ -260,11 +260,16 @@ export function intervals(quality: string): number[] {
   if (/sus2/.test(rest)) base = base.map((n) => (n === 3 || n === 4 ? 2 : n));
   else if (/sus/.test(rest)) base = base.map((n) => (n === 3 || n === 4 ? 5 : n));
   if (/(maj|M|Δ)7|maj9|M9|maj13/.test(rest)) add(11);
-  else if (/(^|[^a-z])(7|9|11|13)/.test(rest) && !/add/.test(rest)) add(10);
+  else if (/(^|[^a-z\d#])(7|9|11|13)/.test(rest) && !/add/.test(rest)) add(10);
   if (/^6|[^\d]6/.test(rest) && !/\d6/.test(rest.replace(/^6/, ""))) add(9);
-  if (/9/.test(rest)) add(14);
-  if (/11/.test(rest)) add(17);
-  if (/13/.test(rest)) add(21);
+  // Altered tensions: b9 / #9, #11, b13 (C7b9, C7#9, Cmaj7#11).
+  if (/b9/.test(rest)) add(13);
+  else if (/#9/.test(rest)) add(15);
+  else if (/9/.test(rest)) add(14);
+  if (/#11/.test(rest)) add(18);
+  else if (/11/.test(rest)) add(17);
+  if (/b13/.test(rest)) add(20);
+  else if (/13/.test(rest)) add(21);
   if (/b5/.test(rest)) base = base.map((n) => (n === 7 ? 6 : n));
   if (/#5/.test(rest)) base = base.map((n) => (n === 7 ? 8 : n));
   return base.sort((a, b) => a - b);

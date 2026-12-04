@@ -137,3 +137,24 @@ test("voicings: all inversions in each hand, and two-hand shapes", () => {
   // Right-hand shapes sit around middle C.
   for (const x of rh) assert.ok(x.notes[0].midi >= 57 && x.notes[0].midi <= 68);
 });
+
+test("jazz chord types: spelling, naming and playable shapes", () => {
+  assert.deepEqual(chordNotes("G", chordType("7b9")!), ["G", "B", "D", "F", "Ab"]);
+  assert.deepEqual(chordNotes("C", chordType("maj7#11")!), ["C", "E", "G", "B", "F#"]);
+  assert.deepEqual(chordNotes("F", chordType("69")!), ["F", "A", "C", "D", "G"]);
+  assert.equal(identifyChord([43, 59, 62, 65, 68])[0].name, "G7b9");
+  assert.equal(identifyChord([48, 64, 67, 69, 74])[0].name, "C69");
+  // Every shape of every type fits a hand (an octave at most).
+  for (const type of ["13", "m11", "69", "add9", "maj9", "7#9", "9sus4"]) {
+    for (const v of voicings("C", chordType(type)!)) {
+      for (const hand of ["right", "left"] as const) {
+        const m = v.notes.filter((n) => n.hand === hand).map((n) => n.midi);
+        if (m.length > 1) assert.ok(Math.max(...m) - Math.min(...m) <= 12, `${type} ${v.label} ${hand}: ${m}`);
+      }
+    }
+  }
+  // add9 in one hand: the 9th sits next to the root (C D E G), not an octave up.
+  const add9 = voicings("C", chordType("add9")!).find((v) => v.hands === "right")!;
+  assert.deepEqual(add9.notes.map((n) => n.name), ["C", "D", "E", "G"]);
+  assert.equal(add9.label, "מצב יסודי");
+});

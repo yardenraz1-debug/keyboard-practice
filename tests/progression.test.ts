@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyze, detectKeys, endingCadence, keyChords, keyName, suggestNext } from "../src/lib/progression";
+import { isChord } from "../src/lib/chords";
+import { PATTERNS, analyze, detectKeys, endingCadence, findPatterns, keyChords, keyName, patternChords, substitutes, suggestNext } from "../src/lib/progression";
 
 const C = { tonic: 0, minor: false };
 const Am = { tonic: 9, minor: true };
@@ -78,4 +79,70 @@ test("ending cadences and key chords", () => {
   assert.deepEqual(k, ["D", "Em", "F#m", "G", "A", "Bm", "C#dim"]);
   const km = keyChords({ tonic: 4, minor: true }).filter((x) => x.group === "diatonic").map((x) => x.chord);
   assert.deepEqual(km.slice(0, 7), ["Em", "F#dim", "G", "Am", "B", "C", "D"]);
+});
+
+test("styles: palettes, analysis and suggestions", () => {
+  const jazzC = keyChords(C, "jazz").map((x) => x.chord);
+  assert.deepEqual(jazzC.slice(0, 7), ["Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5"]);
+  assert.ok(jazzC.includes("Db7") && jazzC.includes("C#dim7") && jazzC.includes("Bb7"));
+  assert.deepEqual(keyChords({ tonic: 10, minor: false }, "blues").slice(0, 3).map((x) => x.chord), ["Bb7", "Eb7", "F7"]);
+  // Jazz readings.
+  assert.equal(analyze("Db7", C).roman, "♭II7");
+  assert.equal(analyze("Db7", C).kind, "substitute");
+  assert.equal(analyze("Bb7", C).roman, "♭VII7");
+  assert.equal(analyze("C#dim7", C).kind, "passing");
+  assert.equal(analyze("C#dim7", C).target?.roman, "ii");
+  assert.equal(analyze("Db", C).roman, "♭II"); // Neapolitan
+  assert.equal(analyze("C7", C, "blues").roman, "I7");
+  assert.equal(analyze("C7", C).roman, "V7/IV");
+  assert.equal(analyze("G7#9", C).roman, "V7"); // #9 doesn't make it minor
+  // Keys: ii-V points at its I; the blues stays in its key.
+  assert.equal(keyName(detectKeys(["Dm7", "G7"], "jazz")[0].key), "C מז'ור");
+  assert.equal(keyName(detectKeys(["C7", "F7", "C7", "G7"], "blues")[0].key), "C מז'ור");
+  assert.equal(keyName(detectKeys(["C", "F", "Fm"], "soul")[0].key), "C מז'ור");
+  // Style-typical moves.
+  assert.equal(suggestNext(["Dm7", "G7"], C, "jazz").release[0].chord, "Cmaj7");
+  assert.ok(suggestNext(["Dm7", "Db7"], C, "jazz").release.some((x) => x.chord === "Cmaj7" && /טריטון/.test(x.reason)));
+  assert.equal(suggestNext(["Cmaj7", "C#dim7"], C, "jazz").release[0].chord, "Dm7");
+  assert.ok(suggestNext(["C", "F", "Fm"], C, "soul").release.some((x) => x.chord.startsWith("C") && /iv-I/.test(x.reason)));
+  const anda = suggestNext(["Am", "G", "F"], Am, "mizrahi");
+  assert.equal(anda.build[0].chord, "E");
+  assert.equal(anda.build[0].pattern, "קדנצה אנדלוסית");
+  assert.ok(suggestNext(["C7", "F7", "C7", "G7"], C, "blues").release.some((x) => x.chord === "F7" && /V-IV/.test(x.reason)));
+  assert.ok(suggestNext(["C", "Bb"], C, "rock").release.some((x) => x.chord === "F" || x.chord === "C"));
+});
+
+test("famous progressions: found, continued, applied", () => {
+  const f = findPatterns(["Dm7", "G7", "Cmaj7"], C, "jazz");
+  assert.equal(f.found[0].pattern.id, "ii-v-i");
+  const turn = findPatterns(["Cmaj7", "Am7", "Dm7"], C, "jazz");
+  assert.equal(turn.continuing[0].next, "G7");
+  const loop = findPatterns(["Am", "F", "C", "G"], Am, "pop").found;
+  assert.ok(["axis", "pop-minor"].includes(loop[0].pattern.id)); // the same four chords, as a rotation of the loop
+  assert.equal(loop.length, 1); // one name for one stretch of chords
+  assert.equal(findPatterns(["Am", "F", "C", "G"], C, "pop").found[0].pattern.id, "axis");
+  assert.equal(findPatterns(["C7", "C7", "F7", "C7", "G7", "F7", "C7"], C, "blues").found[0].pattern.id, "blues12");
+  const hij = findPatterns(["E", "F"], Am, "mizrahi");
+  assert.ok(hij.continuing.some((m) => m.pattern.id === "hijaz" && m.next === "E"));
+  // A pattern's chords in a key (Hijaz goes on the dominant of a minor key).
+  const byId = (id: string) => PATTERNS.find((p) => p.id === id)!;
+  assert.deepEqual(patternChords(byId("ii-v-i"), { tonic: 7, minor: false }), ["Am7", "D7", "Gmaj7"]);
+  assert.deepEqual(patternChords(byId("andalusian"), C), ["Am", "G", "F", "E"]);
+  assert.deepEqual(patternChords(byId("hijaz"), Am), ["E", "F", "E"]);
+  assert.deepEqual(patternChords(byId("passing-dim"), C), ["Cmaj7", "C#dim7", "Dm7", "G7"]);
+  assert.deepEqual(patternChords(byId("backdoor"), { tonic: 5, minor: false }), ["Bbm7", "Eb7", "Fmaj7"]);
+  // Every pattern step is a chord the app can read and play.
+  for (const p of PATTERNS) for (const c of patternChords(p, C)) assert.ok(isChord(c), `${p.id}: ${c}`);
+});
+
+test("substitutions", () => {
+  const g7 = substitutes("G7", C, "jazz", "C").map((x) => x.chords.join(" "));
+  assert.ok(g7.includes("Db7")); // tritone sub
+  assert.ok(g7.includes("Bb7")); // backdoor
+  const before = substitutes("G7", C, "jazz", "C").filter((x) => x.mode === "before").map((x) => x.chords.join(" "));
+  assert.ok(before.includes("Dm7")); // its ii
+  const am = substitutes("Am", C, "basic", "Dm").map((x) => x.chords.join(" "));
+  assert.ok(am.includes("A7")); // secondary dominant into Dm
+  assert.ok(am.includes("C")); // relative major
+  assert.ok(substitutes("F", C, "soul", "C").some((x) => x.chords.join(" ") === "Fm"));
 });
