@@ -88,7 +88,7 @@ function NewSong() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-4 pb-8 safe-bottom">
-      <TopBar back="/" title="🎤 שיר חדש" />
+      <TopBar back="/songs" title="🎤 שיר חדש" />
 
       <section className="space-y-2">
         <h2 className="font-semibold">1. חיפוש השיר</h2>

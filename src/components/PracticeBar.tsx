@@ -2,6 +2,7 @@
 
 // On every screen: the running practice timer (tap to go back to it) and the metronome, if it is ticking.
 
+import { showsTabBar } from "@/lib/client/tabs";
 import { usePathname, useRouter } from "next/navigation";
 import { useMetronome } from "@/lib/client/metronome";
 import { elapsedSeconds, pausePractice, resumePractice, useRunning, useTick } from "@/lib/client/practiceTimer";
@@ -16,10 +17,12 @@ export function PracticeBar() {
   if (path === "/practice" || path.startsWith("/login")) return null;
   if (!running && !m.playing) return null;
   // Over the player and song screens the bottom is full of controls: show it at the top there.
-  const top = path.startsWith("/s/") || path.startsWith("/song/") || path.startsWith("/jam/");
+  const top = path.startsWith("/s/") || path.startsWith("/song/") || (path.startsWith("/jam/") && path !== "/jam/takes");
+  // Above the bottom tabs where they show.
+  const tabs = showsTabBar(path);
 
   return (
-    <div dir="rtl" className={`pointer-events-none fixed end-3 z-[60] flex flex-col items-end gap-2 ${top ? "top-[calc(env(safe-area-inset-top)+3.75rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]"}`}>
+    <div dir="rtl" className={`pointer-events-none fixed end-3 z-[60] flex flex-col items-end gap-2 ${top ? "top-[calc(env(safe-area-inset-top)+3.75rem)]" : tabs ? "bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]"}`}>
       {running && (
         <div className="pointer-events-auto flex items-center overflow-hidden rounded-2xl bg-foreground text-background shadow-lg ring-1 ring-background/20">
           <button onClick={() => router.push("/practice")} className="flex items-center gap-2 py-2.5 ps-3.5 pe-2" aria-label="חזרה לתרגול">

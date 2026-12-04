@@ -215,7 +215,7 @@ export default function PlayerPage() {
     return (
       <main className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-6">
         <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>
-        <Link href="/" className="block text-center text-accent">
+        <Link href="/pieces" className="block text-center text-accent">
           חזרה לדף הבית
         </Link>
       </main>

@@ -41,7 +41,7 @@ export default function LibraryPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 pb-8 safe-bottom land:max-w-3xl">
-      <TopBar back="/" title="🔎 ספריית יצירות" />
+      <TopBar back="/pieces" title="🔎 ספריית יצירות" />
 
       <input
         className={field}

@@ -41,7 +41,7 @@ export default function NewPiecePage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-4 pb-8 safe-bottom">
-      <TopBar back="/" title="יצירה חדשה" />
+      <TopBar back="/pieces" title="יצירה חדשה" />
 
       <div className="space-y-3">
         <input className={field} placeholder="שם היצירה (למשל: Für Elise)" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />

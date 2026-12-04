@@ -5,6 +5,7 @@ import { AudioUnlock } from "@/components/AudioUnlock";
 import { NoBrowserMenu } from "@/components/NoBrowserMenu";
 import { OfflineSupport } from "@/components/OfflineSupport";
 import { PracticeBar } from "@/components/PracticeBar";
+import { TabBar } from "@/components/TabBar";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NoBrowserMenu />
         <PracticeBar />
         {children}
+        <TabBar />
       </body>
     </html>
   );

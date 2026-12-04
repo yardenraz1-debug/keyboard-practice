@@ -36,7 +36,7 @@ export default function PiecePage() {
   if (error)
     return (
       <main className="mx-auto w-full max-w-md flex-1 px-4">
-        <TopBar back="/" />
+        <TopBar back="/pieces" />
         <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>
       </main>
     );
@@ -65,7 +65,7 @@ export default function PiecePage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-4 pb-8 safe-bottom">
-      <TopBar back="/" title={piece.title}>
+      <TopBar back="/pieces" title={piece.title}>
         <button onClick={() => setEditing(true)} aria-label="עריכה" className="flex h-11 w-11 items-center justify-center rounded-full text-xl active:bg-accent-soft">
           ✏️
         </button>
@@ -203,7 +203,7 @@ export default function PiecePage() {
         </ActionSheet>
       )}
       {section && <SectionSheet key={section.id} section={section} onChange={setPiece} onClose={() => setOpenSection(null)} />}
-      {editing && <PieceSheet piece={piece} onChange={setPiece} onDeleted={() => router.replace("/")} onClose={() => setEditing(false)} />}
+      {editing && <PieceSheet piece={piece} onChange={setPiece} onDeleted={() => router.replace("/pieces")} onClose={() => setEditing(false)} />}
       {adding && <AddSectionsSheet piece={piece} onChange={setPiece} onClose={() => setAdding(false)} />}
     </main>
   );

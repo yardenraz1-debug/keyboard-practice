@@ -90,7 +90,7 @@ export default function ScanPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-4 pb-8 safe-bottom">
-      <TopBar back="/" title="📷 צילום תווים" />
+      <TopBar back="/pieces" title="📷 צילום תווים" />
 
       {scanner === false && (
         <div className="space-y-2 rounded-2xl bg-amber-50 p-4 text-[15px] text-amber-900">
@@ -162,7 +162,7 @@ export default function ScanPage() {
       )}
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>}
-      <Link href="/" className="block text-center text-sm text-muted">
+      <Link href="/pieces" className="block text-center text-sm text-muted">
         ביטול
       </Link>
     </main>

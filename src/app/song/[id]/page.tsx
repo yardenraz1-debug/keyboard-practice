@@ -140,7 +140,7 @@ export default function SongPage() {
     return (
       <main className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-6">
         <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>
-        <Link href="/" className="block text-center text-accent">
+        <Link href="/songs" className="block text-center text-accent">
           חזרה לדף הבית
         </Link>
       </main>
@@ -157,7 +157,7 @@ export default function SongPage() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <header className="z-20 flex min-h-14 shrink-0 items-center gap-2 bg-background/95 px-3 py-2 backdrop-blur land:min-h-11 land:py-1">
-        <Link href="/" aria-label="חזרה" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl active:bg-accent-soft land:h-9 land:w-9">
+        <Link href="/songs" aria-label="חזרה" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl active:bg-accent-soft land:h-9 land:w-9">
           →
         </Link>
         <div className="min-w-0 flex-1">
@@ -382,7 +382,7 @@ export default function SongPage() {
             setSong(s);
             setEditing(false);
           }}
-          onDeleted={() => router.replace("/")}
+          onDeleted={() => router.replace("/songs")}
           onClose={() => setEditing(false)}
         />
       )}
