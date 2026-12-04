@@ -45,6 +45,12 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | `POST /api/scans/[id]/start` | Start the GitHub Actions job |
 | `GET /api/scans/[id]` | Progress; when done, the new score's id |
 
+## Themes
+
+- Settings → 🎨 עיצוב: **פסטל רך** (default: blush and mint, Fredoka), **שנהב ועץ** (ivory and walnut, Frank Ruhl Libre headings), **לילה בקונצרט** (dark with gold), **מרווה וטרקוטה** (sage and terracotta, Heebo), **לבנדר** (the original purple, Rubik), and **אוטומטי** (pastel by day, concert night when the phone is in dark mode). Kept on the phone.
+- Every colour comes from CSS variables in `src/app/globals.css` (`html[data-theme]`), including the keyboards' hand colours, the falling-notes stage and, in the dark theme, the status chips. The choice is applied before the first paint by a small script in the layout (`THEME_SCRIPT` in `src/lib/client/theme.ts`), and the phone's status bar follows the theme. Sheet music stays on white paper in every theme.
+- Fonts are self-hosted by `next/font`; only the default theme's font is preloaded. The app icon is drawn in the pastel colours (`node scripts/make-icons.mjs`).
+
 ## Practice timer and metronome (phase 6)
 
 - **Home**: the big "▶ התחלת תרגול" button (while a session runs it shows the running time), today's minutes in a ring against the daily goal, 🔥 days in a row, the last 7 days, the note from last time, and one idea for today.

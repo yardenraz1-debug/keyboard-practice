@@ -44,7 +44,7 @@ export function MetronomePanel({ compact = false, goal }: { compact?: boolean; g
         {Array.from({ length: m.beats }, (_, i) => (
           <span
             key={i}
-            className={`rounded-full transition-all duration-75 ${i === 0 ? "h-5 w-5" : "h-4 w-4"} ${beat === i ? (i === 0 ? "scale-125 bg-accent" : "scale-110 bg-[#7a5bd6]") : "bg-accent-soft"}`}
+            className={`rounded-full transition-all duration-75 ${i === 0 ? "h-5 w-5" : "h-4 w-4"} ${beat === i ? (i === 0 ? "scale-125 bg-accent" : "scale-110 bg-accent/60") : "bg-accent-soft"}`}
           />
         ))}
       </div>
@@ -71,11 +71,11 @@ export function MetronomePanel({ compact = false, goal }: { compact?: boolean; g
         </button>
       </div>
 
-      <input type="range" min={30} max={240} value={Math.min(240, Math.max(30, m.bpm))} onChange={(e) => m.setBpm(Number(e.target.value))} className="w-full accent-[#5b3fa0]" dir="ltr" aria-label="טמפו" />
+      <input type="range" min={30} max={240} value={Math.min(240, Math.max(30, m.bpm))} onChange={(e) => m.setBpm(Number(e.target.value))} className="w-full accent-[var(--accent)]" dir="ltr" aria-label="טמפו" />
 
       <div className="flex gap-2">
         <button
-          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[17px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${m.playing ? "bg-red-600" : "bg-accent"}`}
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[17px] font-semibold shadow-sm transition active:scale-[0.98] ${m.playing ? "bg-red-600 text-white" : "bg-accent text-on-accent"}`}
           onClick={() => m.toggle()}
         >
           {m.playing ? "⏹ עצירה" : "▶ מטרונום"}
@@ -102,7 +102,7 @@ export function MetronomePanel({ compact = false, goal }: { compact?: boolean; g
             <div className="text-sm font-semibold">פעמות בתיבה</div>
             <div className="flex gap-1.5" dir="ltr">
               {[2, 3, 4, 5, 6].map((n) => (
-                <button key={n} onClick={() => m.setBeats(n)} className={`flex-1 rounded-xl py-2 text-[15px] ring-1 ${m.beats === n ? "bg-accent text-white ring-accent" : "bg-card ring-line"}`}>
+                <button key={n} onClick={() => m.setBeats(n)} className={`flex-1 rounded-xl py-2 text-[15px] ring-1 ${m.beats === n ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`}>
                   {n}
                 </button>
               ))}
@@ -112,7 +112,7 @@ export function MetronomePanel({ compact = false, goal }: { compact?: boolean; g
             <div className="text-sm font-semibold">חלוקה: {SUB_HE[m.sub]}</div>
             <div className="flex gap-1.5" dir="ltr">
               {SUBS.map(([n, label]) => (
-                <button key={n} onClick={() => m.setSub(n)} className={`flex-1 rounded-xl py-2 text-lg ring-1 ${m.sub === n ? "bg-accent text-white ring-accent" : "bg-card ring-line"}`} aria-label={SUB_HE[n]}>
+                <button key={n} onClick={() => m.setSub(n)} className={`flex-1 rounded-xl py-2 text-lg ring-1 ${m.sub === n ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`} aria-label={SUB_HE[n]}>
                   {label}
                 </button>
               ))}
@@ -121,7 +121,7 @@ export function MetronomePanel({ compact = false, goal }: { compact?: boolean; g
           <div className="space-y-2 rounded-2xl bg-accent-soft p-3">
             <label className="flex items-center justify-between gap-2">
               <span className="font-semibold">🚀 הגברה הדרגתית</span>
-              <input type="checkbox" className="h-5 w-5 accent-[#5b3fa0]" checked={m.trainer.on} onChange={(e) => m.setTrainer({ on: e.target.checked, target: Math.max(m.trainer.target, goal ?? m.bpm + 20) })} />
+              <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={m.trainer.on} onChange={(e) => m.setTrainer({ on: e.target.checked, target: Math.max(m.trainer.target, goal ?? m.bpm + 20) })} />
             </label>
             <p className="text-sm text-muted">מתחילים לאט, והמטרונום מאיץ לבד עד היעד. הדרך הכי טובה להגיע לטמפו בלי לאבד דיוק.</p>
             {m.trainer.on && (

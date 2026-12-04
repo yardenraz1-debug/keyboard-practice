@@ -45,7 +45,7 @@ export function LoopSheet({
               {withBars.map(({ s, bars: b }) => (
                 <button
                   key={s.id}
-                  className={`rounded-full px-3 py-2 text-[15px] ${current?.label === s.name ? "bg-accent text-white" : "bg-accent-soft"}`}
+                  className={`rounded-full px-3 py-2 text-[15px] ${current?.label === s.name ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
                   onClick={() => onPick({ from: b![0], to: b![1], label: s.name })}
                 >
                   {s.name}

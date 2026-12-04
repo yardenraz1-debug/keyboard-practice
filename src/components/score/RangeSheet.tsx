@@ -42,7 +42,7 @@ export function RangeSheet({
             <button
               key={p.value}
               onClick={() => onPick(p.value)}
-              className={`rounded-2xl p-3 text-start ${current === p.value ? "bg-accent text-white" : "bg-accent-soft"}`}
+              className={`rounded-2xl p-3 text-start ${current === p.value ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
             >
               <div className="font-semibold">{PRESET_LABEL[p.value]}</div>
               <div className={`text-xs ${current === p.value ? "opacity-85" : "text-muted"}`}>{p.hint}</div>
@@ -57,7 +57,7 @@ export function RangeSheet({
               <button
                 key={n.value}
                 onClick={() => onNames(n.value)}
-                className={`flex-1 rounded-2xl py-3 text-[15px] font-medium ${names === n.value ? "bg-accent text-white" : "bg-accent-soft"}`}
+                className={`flex-1 rounded-2xl py-3 text-[15px] font-medium ${names === n.value ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
               >
                 {n.label}
               </button>

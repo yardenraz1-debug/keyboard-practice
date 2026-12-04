@@ -22,7 +22,7 @@ export function ChordKeys({ chord, bass = true, height = 56, className = "", fit
   const width = whites.length * W;
   const right = new Set(keys.right);
   const left = new Set(bass ? keys.left : []);
-  const fill = (p: number, black: boolean) => (right.has(p) ? "#7a5bd6" : left.has(p) ? "#14a39a" : black ? "#211a33" : "#fff");
+  const fill = (p: number, black: boolean) => (right.has(p) ? "var(--hand-right)" : left.has(p) ? "var(--hand-left)" : black ? "var(--key-black)" : "#fff");
   const xOf = (p: number) => whites.indexOf(p) * W;
   return (
     <svg
@@ -34,7 +34,7 @@ export function ChordKeys({ chord, bass = true, height = 56, className = "", fit
       aria-label={chord}
     >
       {whites.map((p) => (
-        <rect key={p} x={xOf(p) + 0.5} y={0.5} width={W - 1} height={height - 1} rx={2} fill={fill(p, false)} stroke="#2a2240" strokeWidth={0.8} />
+        <rect key={p} x={xOf(p) + 0.5} y={0.5} width={W - 1} height={height - 1} rx={2} fill={fill(p, false)} stroke="var(--key-line)" strokeWidth={0.8} />
       ))}
       {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
         .filter(isBlack)

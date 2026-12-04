@@ -35,7 +35,7 @@ export function TodayCard() {
 
   return (
     <section className="space-y-2">
-      <Link href="/practice" className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-7 text-white shadow-sm active:scale-[0.99]">
+      <Link href="/practice" className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-7 text-on-accent shadow-sm active:scale-[0.99]">
         {running ? (
           <>
             <span className="font-mono text-4xl font-bold tabular-nums">{clock(elapsedSeconds(running))}</span>

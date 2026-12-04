@@ -5,7 +5,7 @@
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
 const isBlack = (p: number) => BLACK.has(((p % 12) + 12) % 12);
-export const HAND_COLOR = { right: "#7a5bd6", left: "#14a39a" } as const;
+export const HAND_COLOR = { right: "var(--hand-right)", left: "var(--hand-left)" } as const;
 
 export interface KeyMark {
   hand?: "right" | "left";
@@ -54,7 +54,7 @@ export function PianoKeys({
     if (!m) return null;
     const cx = black ? xOf(p - 1) + W * 0.66 + W * 0.34 : xOf(p) + W / 2;
     const cy = black ? H * 0.62 - 12 : H - 14;
-    const color = m.hand ? HAND_COLOR[m.hand] : "#7a5bd6";
+    const color = m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right;
     return (
       <g key={`m${p}`} pointerEvents="none">
         {m.finger !== undefined && (
@@ -66,7 +66,7 @@ export function PianoKeys({
           </>
         )}
         {m.label && (
-          <text x={cx} y={m.finger !== undefined ? cy - 13 : cy + 4} textAnchor="middle" fontSize={m.label.length > 2 ? 8.5 : 10} fontWeight={700} fill={m.finger !== undefined ? (black ? "#fff" : "#2a2240") : "#fff"}>
+          <text x={cx} y={m.finger !== undefined ? cy - 13 : cy + 4} textAnchor="middle" fontSize={m.label.length > 2 ? 8.5 : 10} fontWeight={700} fill={m.finger !== undefined ? (black ? "#fff" : "var(--key-black)") : "var(--on-accent)"}>
             {m.label}
           </text>
         )}
@@ -76,9 +76,9 @@ export function PianoKeys({
 
   const fill = (p: number, black: boolean) => {
     const m = marks.get(p);
-    if (!m) return black ? "#211a33" : "#fff";
-    const c = m.hand ? HAND_COLOR[m.hand] : "#7a5bd6";
-    return m.finger !== undefined ? (black ? c : c + "40") : c;
+    if (!m) return black ? "var(--key-black)" : "#fff";
+    const c = m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right;
+    return m.finger !== undefined ? (black ? c : `color-mix(in srgb, ${c} 25%, white)`) : c;
   };
 
   return (
@@ -99,7 +99,7 @@ export function PianoKeys({
           height={H - 1}
           rx={3}
           fill={fill(p, false)}
-          stroke="#2a2240"
+          stroke="var(--key-line)"
           strokeWidth={0.8}
           onPointerDown={press(p)}
           style={interactive ? { cursor: "pointer" } : undefined}
@@ -115,7 +115,7 @@ export function PianoKeys({
           height={H * 0.62}
           rx={2}
           fill={fill(p, true)}
-          stroke={marks.has(p) ? "#211a33" : "none"}
+          stroke={marks.has(p) ? "var(--key-black)" : "none"}
           strokeWidth={1}
           onPointerDown={press(p)}
           style={interactive ? { cursor: "pointer" } : undefined}
@@ -126,7 +126,7 @@ export function PianoKeys({
         whites
           .filter((p) => p % 12 === 0)
           .map((p) => (
-            <text key={`c${p}`} x={xOf(p) + W / 2} y={H + 10} textAnchor="middle" fontSize={8.5} fill="#7b7290">
+            <text key={`c${p}`} x={xOf(p) + W / 2} y={H + 10} textAnchor="middle" fontSize={8.5} fill="var(--muted)">
               C{Math.floor(p / 12) - 1}
             </text>
           ))}

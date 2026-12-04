@@ -36,7 +36,7 @@ export function PieceScores({ pieceId }: { pieceId: string }) {
             {...lp.props}
             onClick={(e) => lp.wasLong() && e.preventDefault()}
             data-press
-            className="flex min-w-0 items-center gap-3 rounded-2xl bg-accent px-4 py-3.5 text-white shadow-sm active:opacity-90"
+            className="flex min-w-0 items-center gap-3 rounded-2xl bg-accent px-4 py-3.5 text-on-accent shadow-sm active:opacity-90"
           >
             <span className="text-2xl">▶</span>
             <div className="min-w-0 flex-1">

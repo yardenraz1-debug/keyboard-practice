@@ -53,13 +53,13 @@ export default function LibraryPage() {
       />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-[14px]">
-        <button className={`shrink-0 rounded-full px-3 py-2 ${easy ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setEasy((v) => !v)}>
+        <button className={`shrink-0 rounded-full px-3 py-2 ${easy ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={() => setEasy((v) => !v)}>
           🌱 קל למתחילים
         </button>
         {composers.map((c) => (
           <button
             key={c.he}
-            className={`shrink-0 rounded-full px-3 py-2 ${composer === c.he ? "bg-accent text-white" : "bg-accent-soft"}`}
+            className={`shrink-0 rounded-full px-3 py-2 ${composer === c.he ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
             onClick={() => setComposer((v) => (v === c.he ? null : c.he))}
           >
             {c.he} <span className="opacity-60">{c.count}</span>

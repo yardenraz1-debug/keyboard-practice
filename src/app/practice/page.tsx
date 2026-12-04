@@ -177,7 +177,7 @@ export default function PracticePage() {
                   </button>
                 )}
                 <button
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2f9e6b] px-5 py-3.5 text-[17px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-good px-5 py-3.5 text-[17px] font-semibold text-on-good shadow-sm transition active:scale-[0.98]"
                   onClick={() => setFinishing(true)}
                 >
                   ✓ סיום
@@ -194,7 +194,7 @@ export default function PracticePage() {
       ) : (
         <>
           {done && (
-            <section className="space-y-1 rounded-2xl bg-[#e3f4ec] p-4 text-center">
+            <section className="space-y-1 rounded-2xl bg-good-soft p-4 text-center">
               <div className="text-3xl">🎉</div>
               <div className="text-lg font-bold">כל הכבוד! תרגלת {minutesText(done.seconds)}</div>
               {done.title && <div className="text-sm text-muted">{done.title}</div>}
@@ -240,7 +240,7 @@ export default function PracticePage() {
                     </div>
                     <div className="truncate text-sm text-muted">{i.reason}</div>
                   </div>
-                  <span className="rounded-full bg-accent px-3 py-1.5 text-sm text-white">▶</span>
+                  <span className="rounded-full bg-accent px-3 py-1.5 text-sm text-on-accent">▶</span>
                 </button>
               ))}
             </section>

@@ -52,7 +52,7 @@ export default function LoginPage() {
   }
 
   const input = "w-full rounded-xl bg-card px-4 py-3.5 text-[18px] ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-accent";
-  const button = "w-full rounded-xl bg-accent py-4 text-lg font-semibold text-white disabled:opacity-50";
+  const button = "w-full rounded-xl bg-accent py-4 text-lg font-semibold text-on-accent disabled:opacity-50";
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-10 space-y-6">

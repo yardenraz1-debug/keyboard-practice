@@ -1,9 +1,10 @@
 "use client";
 
-// Settings: my name, switch user, add to home screen; admin: change the app code.
+// Settings: my name, the app's colour theme, switch user, add to home screen; admin: change the app code.
 
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
+import { ThemePicker } from "@/components/ThemePicker";
 import { btn, field, Loading, TopBar } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
 import { useMe } from "@/lib/client/useMe";
@@ -55,6 +56,8 @@ export default function SettingsPage() {
           </button>
         </form>
       </section>
+
+      <ThemePicker />
 
       <InstallCard />
 

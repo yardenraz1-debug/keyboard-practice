@@ -53,7 +53,7 @@ export function PieceSheet({
               <button
                 key={s}
                 onClick={() => setStatus(s)}
-                className={`rounded-2xl py-3 text-[15px] font-medium ${status === s ? "bg-accent text-white" : "bg-accent-soft"}`}
+                className={`rounded-2xl py-3 text-[15px] font-medium ${status === s ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
               >
                 {PIECE_LABEL[s]}
               </button>

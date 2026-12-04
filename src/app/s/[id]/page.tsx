@@ -320,7 +320,7 @@ export default function PlayerPage() {
           <span className="min-w-0 flex-1 land:truncate">
             לחלק את היצירה לקטעים של {splitSize} תיבות? ({Math.ceil(lastBar / splitSize)} קטעים, כדי לתרגל ולחזור על כל אחד)
           </span>
-          <button className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-white" onClick={() => void split(true)}>
+          <button className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-semibold text-on-accent" onClick={() => void split(true)}>
             כן
           </button>
           <button className="shrink-0 rounded-full px-2 py-1.5 text-muted" onClick={() => void split(false)}>
@@ -343,7 +343,7 @@ export default function PlayerPage() {
             <button
               aria-label={player.playing ? "השהיה" : "ניגון"}
               disabled={starting}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl text-white shadow-md active:scale-95 disabled:opacity-60 land:h-12 land:w-12 land:text-2xl"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-3xl text-on-accent shadow-md active:scale-95 disabled:opacity-60 land:h-12 land:w-12 land:text-2xl"
               onClick={async () => {
                 if (player.playing) return player.pause();
                 setStarting(true);
@@ -372,11 +372,11 @@ export default function PlayerPage() {
             </div>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 text-[14px] land:min-w-0 land:flex-1 land:pb-0 land:text-[13px]">
-            <button className={`${chip} ${loopChoice ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setLoopOpen(true)}>
+            <button className={`${chip} ${loopChoice ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={() => setLoopOpen(true)}>
               🔁 {loopChoice ? loopChoice.label : "חזרה על תיבות"}
             </button>
             <button
-              className={`${chip} ${player.muted !== "none" ? "bg-accent text-white" : "bg-accent-soft"}`}
+              className={`${chip} ${player.muted !== "none" ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
               onClick={() => {
                 const i = HANDS.findIndex((h) => h.value === player.muted);
                 player.setMuted(HANDS[(i + 1) % HANDS.length].value);
@@ -385,7 +385,7 @@ export default function PlayerPage() {
               {HANDS.find((h) => h.value === player.muted)?.label}
             </button>
             {view === "keys" && (
-              <button className={`${chip} ${preset !== "piece" ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setRangeOpen(true)}>
+              <button className={`${chip} ${preset !== "piece" ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={() => setRangeOpen(true)}>
                 🎹 {preset === "custom" ? "טווח מותאם" : PRESET_LABEL[preset]}
               </button>
             )}

@@ -248,12 +248,12 @@ function FindChord({ onBuild }: { onBuild: (m: ChordMatch) => void }) {
               <button
                 key={m.name}
                 onClick={() => setPick(i)}
-                className={`rounded-2xl px-3 py-2 text-right ring-1 transition ${m === chosen ? "bg-accent text-white ring-accent" : "bg-card ring-line active:bg-accent-soft"}`}
+                className={`rounded-2xl px-3 py-2 text-right ring-1 transition ${m === chosen ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line active:bg-accent-soft"}`}
               >
                 <div dir="ltr" className="text-right text-lg font-bold">
                   {m.name}
                 </div>
-                <div className={`text-xs ${m === chosen ? "text-white/85" : "text-muted"}`}>{m.description}</div>
+                <div className={`text-xs ${m === chosen ? "text-on-accent/85" : "text-muted"}`}>{m.description}</div>
               </button>
             ))}
           </div>
@@ -318,12 +318,12 @@ function BuildChord({ value, onChange }: { value: { pc: number; alt: boolean; ty
               <button
                 key={r.pc}
                 onClick={() => onChange({ ...value, pc: r.pc, alt: on && r.names.length > 1 ? !value.alt : false })}
-                className={`flex flex-col items-center rounded-xl py-1.5 ring-1 ${on ? "bg-accent text-white ring-accent" : r.names.length > 1 ? "bg-[#ece8f3] ring-line" : "bg-card ring-line"}`}
+                className={`flex flex-col items-center rounded-xl py-1.5 ring-1 ${on ? "bg-accent text-on-accent ring-accent" : r.names.length > 1 ? "bg-accent-soft/60 ring-line" : "bg-card ring-line"}`}
               >
                 <span dir="ltr" className="text-[17px] font-bold">
                   {name}
                 </span>
-                <span className={`text-[11px] ${on ? "text-white/85" : "text-muted"}`}>{solfege(name)}</span>
+                <span className={`text-[11px] ${on ? "text-on-accent/85" : "text-muted"}`}>{solfege(name)}</span>
               </button>
             );
           })}
@@ -337,9 +337,9 @@ function BuildChord({ value, onChange }: { value: { pc: number; alt: boolean; ty
             <button
               key={c.id}
               onClick={() => onChange({ ...value, type: c.id })}
-              className={`rounded-xl px-3 py-2 text-[15px] ring-1 ${c.id === type.id ? "bg-accent text-white ring-accent" : "bg-card ring-line"}`}
+              className={`rounded-xl px-3 py-2 text-[15px] ring-1 ${c.id === type.id ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`}
             >
-              <b dir="ltr">{c.suffix || "maj"}</b> <span className={c.id === type.id ? "text-white/85" : "text-muted"}>{c.he.replace(/ \(.*\)$/, "")}</span>
+              <b dir="ltr">{c.suffix || "maj"}</b> <span className={c.id === type.id ? "text-on-accent/85" : "text-muted"}>{c.he.replace(/ \(.*\)$/, "")}</span>
             </button>
           ))}
           <button className="rounded-xl px-3 py-2 text-[15px] text-accent" onClick={() => setMore((v) => !v)}>
@@ -437,12 +437,12 @@ function VoicingCard({ v }: { v: Voicing }) {
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
         {rh && (
           <span>
-            <span className="font-semibold text-[#7a5bd6]">יד ימין:</span> <span dir="ltr">{rh}</span>
+            <span className="font-semibold text-[var(--hand-right)]">יד ימין:</span> <span dir="ltr">{rh}</span>
           </span>
         )}
         {lh && (
           <span>
-            <span className="font-semibold text-[#14a39a]">יד שמאל:</span> <span dir="ltr">{lh}</span>
+            <span className="font-semibold text-[var(--hand-left)]">יד שמאל:</span> <span dir="ltr">{lh}</span>
           </span>
         )}
         <span className="text-muted" dir="ltr">

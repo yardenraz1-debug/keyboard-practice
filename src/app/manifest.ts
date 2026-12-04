@@ -15,8 +15,8 @@ export default function manifest(): MetadataRoute.Manifest & { share_target: unk
     scope: "/",
     display: "standalone",
     orientation: "any", // the player is good in landscape too
-    background_color: "#f7f5fb",
-    theme_color: "#5b3fa0",
+    background_color: "#fff6f4",
+    theme_color: "#fff6f4",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

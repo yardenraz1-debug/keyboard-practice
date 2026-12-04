@@ -1,7 +1,7 @@
 "use client";
 
 // Falling notes: the notes come down onto a keyboard; a key lights up while it should be pressed.
-// Right hand (upper staff) in purple, left hand in teal.
+// Right hand (upper staff) and left hand in the theme's two hand colours, on a dark stage.
 // Focus on part of the keyboard: pinch to zoom, drag sideways to move, double-tap for the whole piece.
 // "Follow" keeps the width and slides along with the music. Notes outside the view show as arrows at the edge.
 
@@ -9,8 +9,20 @@ import { useEffect, useRef } from "react";
 import { firstNoteFrom, type ScoreModel } from "@/lib/score/model";
 import { HIGHEST, LOWEST, clampView, isBlack, noteName, whiteIndex, type KeyView, type NameStyle } from "@/lib/score/keyboard";
 import type { Player } from "@/lib/client/score/player";
+import { themeColor } from "@/lib/client/theme";
 
-const COLORS = { right: "#6d4fc4", rightLit: "#9b7ff0", left: "#14a39a", leftLit: "#3fd1c6" };
+// Colours from the current theme (read again when the theme changes).
+const COLORS = { right: "#d9577f", rightLit: "#f58fae", left: "#2e9c87", leftLit: "#5fd0b8", stage: "#2a1a22", keyBlack: "#3a2530", keyLine: "#5a3b48", accent: "#c9466e" };
+function readColors() {
+  COLORS.right = themeColor("--hand-right", COLORS.right);
+  COLORS.rightLit = themeColor("--hand-right-lit", COLORS.rightLit);
+  COLORS.left = themeColor("--hand-left", COLORS.left);
+  COLORS.leftLit = themeColor("--hand-left-lit", COLORS.leftLit);
+  COLORS.stage = themeColor("--stage", COLORS.stage);
+  COLORS.keyBlack = themeColor("--key-black", COLORS.keyBlack);
+  COLORS.keyLine = themeColor("--key-line", COLORS.keyLine);
+  COLORS.accent = themeColor("--accent", COLORS.accent);
+}
 
 // White-key index of every pitch on the piano (black keys get the white key below them).
 const W_INDEX: number[] = [];
@@ -54,6 +66,13 @@ export function FallingNotes({
     view.current = clampView(request.view);
     follow.current = request.follow;
   }, [request]);
+
+  // The theme's colours, now and whenever it changes.
+  useEffect(() => {
+    readColors();
+    window.addEventListener("kp-theme", readColors);
+    return () => window.removeEventListener("kp-theme", readColors);
+  }, []);
 
   // Drawing loop.
   useEffect(() => {
@@ -108,7 +127,7 @@ export function FallingNotes({
       let pHi = HIGHEST;
       while (pHi > LOWEST && W_INDEX[pHi] > Math.ceil(start + count)) pHi--;
 
-      ctx.fillStyle = "#1c1630";
+      ctx.fillStyle = COLORS.stage;
       ctx.fillRect(0, 0, W, fallH);
       // A faint line at every C.
       ctx.strokeStyle = "rgba(255,255,255,0.07)";
@@ -192,7 +211,7 @@ export function FallingNotes({
         const s = lit.get(p);
         ctx.fillStyle = s !== undefined ? (s === 1 ? COLORS.rightLit : COLORS.leftLit) : "#ffffff";
         ctx.fillRect(x, fallH, kw, keyH);
-        ctx.strokeStyle = "#2a2240";
+        ctx.strokeStyle = COLORS.keyLine;
         ctx.strokeRect(x, fallH, kw, keyH);
         // Names: every white key when chosen; otherwise only the C's (with the octave) to find your way.
         if (fontPx >= 7) {
@@ -200,7 +219,7 @@ export function FallingNotes({
           const label = style !== "off" ? noteName(p, style, style === "letters" && p % 12 === 0) : p % 12 === 0 ? noteName(p, "letters", true) : "";
           if (label) {
             ctx.font = `${p === 60 ? "600 " : ""}${fontPx}px system-ui, sans-serif`;
-            ctx.fillStyle = s !== undefined ? "#ffffff" : p === 60 ? "#5b3fa0" : "#8a83a0";
+            ctx.fillStyle = s !== undefined ? "#ffffff" : p === 60 ? COLORS.accent : "#8a83a0";
             ctx.fillText(label, x + kw / 2, fallH + keyH - 7);
           }
         }
@@ -209,7 +228,7 @@ export function FallingNotes({
         if (!isBlack(p)) continue;
         const x = keyX(p);
         const s = lit.get(p);
-        ctx.fillStyle = s !== undefined ? (s === 1 ? COLORS.rightLit : COLORS.leftLit) : "#211a33";
+        ctx.fillStyle = s !== undefined ? (s === 1 ? COLORS.rightLit : COLORS.leftLit) : COLORS.keyBlack;
         ctx.fillRect(x, fallH, kw * 0.64, keyH * 0.62);
       }
       ctx.fillStyle = "rgba(255,255,255,0.35)";

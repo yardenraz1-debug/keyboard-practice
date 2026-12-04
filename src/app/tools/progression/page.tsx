@@ -172,7 +172,7 @@ export default function ProgressionPage() {
             <button
               key={s.id}
               onClick={() => pickStyle(s.id)}
-              className={`shrink-0 rounded-full px-3 py-2 text-[15px] ring-1 transition ${s.id === style ? "bg-accent text-white ring-accent" : "bg-card ring-line"}`}
+              className={`shrink-0 rounded-full px-3 py-2 text-[15px] ring-1 transition ${s.id === style ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`}
             >
               {s.icon} {s.he}
             </button>
@@ -196,11 +196,11 @@ export default function ProgressionPage() {
                         setOpen(i);
                         void player.preview(c);
                       }}
-                      className={`flex min-w-14 flex-col items-center rounded-xl border-b-4 px-2.5 pb-1 pt-1.5 ring-1 transition ${i === playingAt ? "bg-accent text-white ring-accent" : "bg-background ring-line"}`}
+                      className={`flex min-w-14 flex-col items-center rounded-xl border-b-4 px-2.5 pb-1 pt-1.5 ring-1 transition ${i === playingAt ? "bg-accent text-on-accent ring-accent" : "bg-background ring-line"}`}
                       style={{ borderBottomColor: FUNC_COLOR[a.func] }}
                     >
                       <span className="text-lg font-bold leading-tight">{c}</span>
-                      <span className={`text-xs ${i === playingAt ? "text-white/85" : "text-muted"}`}>{a.roman}</span>
+                      <span className={`text-xs ${i === playingAt ? "text-on-accent/85" : "text-muted"}`}>{a.roman}</span>
                     </button>
                   </li>
                 );
@@ -230,7 +230,7 @@ export default function ProgressionPage() {
                       <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card" onClick={() => void player.preview(m.next!)} aria-label={`השמעת ${m.next}`}>
                         ▶
                       </button>
-                      <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white" onClick={() => add(m.next!)} aria-label={`הוספת ${m.next}`}>
+                      <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent" onClick={() => add(m.next!)} aria-label={`הוספת ${m.next}`}>
                         ➕
                       </button>
                     </div>
@@ -443,7 +443,7 @@ export default function ProgressionPage() {
 
 function RoundButton({ label, onClick, primary, children }: { label: string; onClick: () => void; primary?: boolean; children: ReactNode }) {
   return (
-    <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${primary ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={onClick} aria-label={label}>
+    <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${primary ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={onClick} aria-label={label}>
       {children}
     </button>
   );
@@ -480,7 +480,7 @@ function PatternCard({ p, chords, playing, onPlay, onUse, onAppend, hasChords }:
             {p.steps.map(prettyRoman).join(" - ")}
           </div>
         </div>
-        <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${playing ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={onPlay} aria-label={`השמעת ${p.he}`}>
+        <button className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${playing ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={onPlay} aria-label={`השמעת ${p.he}`}>
           {playing ? "⏸" : "▶"}
         </button>
       </div>
@@ -590,7 +590,7 @@ function SubRow({ chords, reason, action, onPlay, onUse }: { chords: string[]; r
       <RoundButton label={`השמעת ${chords.join(" ")}`} onClick={onPlay}>
         ▶
       </RoundButton>
-      <button className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-medium text-white" onClick={onUse}>
+      <button className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-medium text-on-accent" onClick={onUse}>
         {action}
       </button>
     </li>

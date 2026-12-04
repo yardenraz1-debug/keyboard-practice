@@ -77,7 +77,7 @@ export default function HistoryPage() {
         <div className="font-semibold">🎯 יעד יומי</div>
         <div className="flex gap-1.5">
           {GOALS.map((g) => (
-            <button key={g} onClick={() => void setGoal(g)} className={`flex-1 rounded-xl py-2 text-[15px] ring-1 ${data.goal === g ? "bg-accent text-white ring-accent" : "bg-card ring-line"}`}>
+            <button key={g} onClick={() => void setGoal(g)} className={`flex-1 rounded-xl py-2 text-[15px] ring-1 ${data.goal === g ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`}>
               {g}
             </button>
           ))}

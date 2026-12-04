@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3.5 text-[17px] font-semibold text-white shadow-sm active:scale-[0.98] transition disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3.5 text-[17px] font-semibold text-on-accent shadow-sm active:scale-[0.98] transition disabled:opacity-50",
   soft: "inline-flex items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-[16px] font-medium active:scale-[0.98] transition disabled:opacity-50",
   ghost: "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-medium ring-1 ring-line active:bg-accent-soft disabled:opacity-50",
   danger: "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-medium text-red-700 ring-1 ring-red-200 active:bg-red-50 disabled:opacity-50",
@@ -25,7 +25,7 @@ export function TopBar({ back, title, children }: { back?: string; title?: React
           →
         </Link>
       )}
-      <div className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</div>
+      <div className="font-display min-w-0 flex-1 truncate text-lg font-semibold">{title}</div>
       {children}
     </header>
   );

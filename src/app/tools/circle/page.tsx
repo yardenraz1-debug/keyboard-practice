@@ -109,41 +109,41 @@ export default function CirclePage() {
               <g key={i}>
                 <path
                   d={sector(i, R_MID, R_OUT)}
-                  fill={so ? "#5b3fa0" : fo ? FUNC_COLOR[fo] + "33" : "#fff"}
-                  stroke="#e2dcef"
+                  fill={so ? "var(--accent)" : fo ? FUNC_COLOR[fo] + "33" : "var(--card)"}
+                  stroke="var(--line)"
                   strokeWidth={1.5}
                   onClick={() => choose({ pos: i, minor: false, flats: i === 6 && so ? !pick.flats : pick.flats })}
                   style={{ cursor: "pointer" }}
                 />
-                <text x={tOut.x} y={tOut.y - 2} textAnchor="middle" fontSize={19} fontWeight={700} fill={so ? "#fff" : "#1f1a2e"} pointerEvents="none">
+                <text x={tOut.x} y={tOut.y - 2} textAnchor="middle" fontSize={19} fontWeight={700} fill={so ? "var(--on-accent)" : "var(--foreground)"} pointerEvents="none">
                   {pretty(ck.major)}
                 </text>
-                <text x={tOut.x} y={tOut.y + 14} textAnchor="middle" fontSize={10.5} fill={so ? "#fff" : "#6e6785"} pointerEvents="none">
+                <text x={tOut.x} y={tOut.y + 14} textAnchor="middle" fontSize={10.5} fill={so ? "var(--on-accent)" : "var(--muted)"} pointerEvents="none">
                   {sg.count ? `${sg.count}${sg.kind === "sharp" ? "♯" : "♭"}` : "-"}
                 </text>
                 <path
                   d={sector(i, R_IN, R_MID)}
-                  fill={si ? "#5b3fa0" : fi ? FUNC_COLOR[fi] + "26" : "#f7f5fb"}
-                  stroke="#e2dcef"
+                  fill={si ? "var(--accent)" : fi ? FUNC_COLOR[fi] + "26" : "var(--background)"}
+                  stroke="var(--line)"
                   strokeWidth={1.5}
                   onClick={() => choose({ pos: i, minor: true, flats: i === 6 && si ? !pick.flats : pick.flats })}
                   style={{ cursor: "pointer" }}
                 />
-                <text x={tIn.x} y={tIn.y + 5} textAnchor="middle" fontSize={14} fontWeight={600} fill={si ? "#fff" : "#1f1a2e"} pointerEvents="none">
+                <text x={tIn.x} y={tIn.y + 5} textAnchor="middle" fontSize={14} fontWeight={600} fill={si ? "var(--on-accent)" : "var(--foreground)"} pointerEvents="none">
                   {pretty(ck.minor)}m
                 </text>
               </g>
             );
           })}
-          <circle cx={C} cy={C} r={R_IN - 4} fill="#e9e3f6" />
-          <text x={C} y={C - 12} textAnchor="middle" fontSize={26} fontWeight={800} fill="#5b3fa0">
+          <circle cx={C} cy={C} r={R_IN - 4} fill="var(--accent-soft)" />
+          <text x={C} y={C - 12} textAnchor="middle" fontSize={26} fontWeight={800} fill="var(--accent)">
             {pretty(tonic)}
             {pick.minor ? "m" : ""}
           </text>
-          <text x={C} y={C + 9} textAnchor="middle" fontSize={12.5} fill="#1f1a2e" direction="rtl">
+          <text x={C} y={C + 9} textAnchor="middle" fontSize={12.5} fill="var(--foreground)" direction="rtl">
             {pick.minor ? "מינור" : "מז'ור"}
           </text>
-          <text x={C} y={C + 27} textAnchor="middle" fontSize={12} fill="#6e6785" direction="rtl">
+          <text x={C} y={C + 27} textAnchor="middle" fontSize={12} fill="var(--muted)" direction="rtl">
             {signatureText(sig.count, sig.kind)}
           </text>
         </svg>

@@ -3,14 +3,150 @@
 /* "land:" = a phone held sideways (short and wide). */
 @custom-variant land (@media (orientation: landscape) and (max-height: 540px));
 
-:root {
+/*
+  Themes. The app reads only these variables; html[data-theme] picks a set (chosen in Settings, kept on
+  the phone, applied before the first paint by a script in the layout). Soft pastel is the default.
+  --hand-right / --hand-left colour the two hands on keyboards; --good is "goal reached".
+*/
+:root,
+[data-theme="pastel"] {
+  --background: #fff6f4;
+  --foreground: #3a2530;
+  --accent: #c9466e;
+  --accent-soft: #fde3ea;
+  --on-accent: #ffffff;
+  --accent-2: #2e8c79;
+  --card: #ffffff;
+  --muted: #8a6874;
+  --line: #f4d6de;
+  --good: #2e8c79;
+  --good-soft: #dff3ec;
+  --on-good: #ffffff;
+  --hand-right: #d9577f;
+  --hand-right-lit: #f58fae;
+  --hand-left: #2e9c87;
+  --hand-left-lit: #5fd0b8;
+  --key-black: #3a2530;
+  --key-line: #5a3b48;
+  --stage: #2a1a22;
+  --font-body: var(--font-fredoka);
+  --font-title: var(--font-fredoka);
+}
+
+[data-theme="ivory"] {
+  --background: #faf6ef;
+  --foreground: #2b2118;
+  --accent: #7b3f2a;
+  --accent-soft: #f1e6d8;
+  --on-accent: #fff8ee;
+  --accent-2: #b8892d;
+  --card: #ffffff;
+  --muted: #7a6a5b;
+  --line: #eadfd0;
+  --good: #4f7a3a;
+  --good-soft: #e6efdb;
+  --on-good: #ffffff;
+  --hand-right: #8a4a32;
+  --hand-right-lit: #c97f5c;
+  --hand-left: #b8892d;
+  --hand-left-lit: #e3bb5f;
+  --key-black: #2b2118;
+  --key-line: #4a3a2c;
+  --stage: #1e1712;
+  --font-body: var(--font-heebo);
+  --font-title: var(--font-frank);
+}
+
+[data-theme="night"] {
+  color-scheme: dark;
+  --background: #14121c;
+  --foreground: #eeeaf6;
+  --accent: #e2b04a;
+  --accent-soft: #2e2942;
+  --on-accent: #1a1408;
+  --accent-2: #4fc1b0;
+  --card: #211d2e;
+  --muted: #a59ebb;
+  --line: #353049;
+  --good: #4fc1a0;
+  --good-soft: #17352e;
+  --on-good: #0f2a23;
+  --hand-right: #e2b04a;
+  --hand-right-lit: #ffd27a;
+  --hand-left: #4fc1b0;
+  --hand-left-lit: #86e6d6;
+  --key-black: #0e0c14;
+  --key-line: #0e0c14;
+  --stage: #0e0c14;
+  --font-body: var(--font-heebo);
+  --font-title: var(--font-frank);
+  /* Status colours (chips, messages) made for a dark page. */
+  --color-red-50: #3a1d24;
+  --color-red-200: #6b2b37;
+  --color-red-700: #ff9aa9;
+  --color-red-800: #ffb4bf;
+  --color-amber-50: #33290f;
+  --color-amber-100: #3d3010;
+  --color-amber-200: #5c4718;
+  --color-amber-700: #f2c66d;
+  --color-amber-800: #f5cf7e;
+  --color-amber-900: #f8dc9c;
+  --color-gray-100: #2b2738;
+  --color-gray-200: #3a3549;
+  --color-gray-600: #bdb6d0;
+  --color-green-50: #16302a;
+  --color-green-100: #183a2f;
+  --color-green-800: #8fe0bd;
+  --color-sky-100: #14324a;
+  --color-sky-800: #9fd3ff;
+}
+
+[data-theme="sage"] {
+  --background: #f3f5ef;
+  --foreground: #1f2a22;
+  --accent: #3f7a5a;
+  --accent-soft: #e1ebe0;
+  --on-accent: #ffffff;
+  --accent-2: #cf7a4f;
+  --card: #ffffff;
+  --muted: #5e6d62;
+  --line: #d9e3d7;
+  --good: #3f7a5a;
+  --good-soft: #e1efe3;
+  --on-good: #ffffff;
+  --hand-right: #3f7a5a;
+  --hand-right-lit: #6fb48d;
+  --hand-left: #cf7a4f;
+  --hand-left-lit: #eba37e;
+  --key-black: #1f2a22;
+  --key-line: #34443a;
+  --stage: #17201a;
+  --font-body: var(--font-heebo);
+  --font-title: var(--font-heebo);
+}
+
+[data-theme="lavender"] {
   --background: #f7f5fb;
   --foreground: #1f1a2e;
   --accent: #5b3fa0;
   --accent-soft: #e9e3f6;
+  --on-accent: #ffffff;
+  --accent-2: #14a39a;
   --card: #ffffff;
   --muted: #6e6785;
   --line: #e2dcef;
+  --good: #2f9e6b;
+  --good-soft: #e3f4ec;
+  --on-good: #ffffff;
+  --hand-right: #7a5bd6;
+  --hand-right-lit: #9b7ff0;
+  --hand-left: #14a39a;
+  --hand-left-lit: #3fd1c6;
+  --key-black: #211a33;
+  --key-line: #2a2240;
+  --stage: #1c1630;
+  --font-body: var(--font-rubik);
+  --font-title: var(--font-rubik);
 }
 
 @theme inline {
@@ -18,17 +154,31 @@
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-accent-2: var(--accent-2);
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --font-sans: var(--font-rubik), system-ui, sans-serif;
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-on-good: var(--on-good);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-title), var(--font-body), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-rubik), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Headings take the theme's display font (a serif in the ivory and night themes). */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-title), var(--font-body), system-ui, sans-serif;
 }
 
 /* Buttons belong to the app: no long-press menu or accidental text selection on them. */
@@ -78,6 +228,6 @@ img {
 .sheet-cursor {
   background: var(--accent);
   opacity: 0.75;
-  box-shadow: 0 0 0 3px rgb(91 63 160 / 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
   will-change: transform;
 }

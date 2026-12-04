@@ -183,7 +183,7 @@ export default function SongPage() {
           </button>
         </div>
         <button
-          className={`${chip} ${simple ? "bg-accent text-white" : "bg-accent-soft"}`}
+          className={`${chip} ${simple ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
           onClick={() => {
             setSimple(!simple);
             saveSettings({ ...song.settings, transpose, simple: !simple, fontSize, scrollSpeed });
@@ -191,7 +191,7 @@ export default function SongPage() {
         >
           🌱 אקורדים פשוטים
         </button>
-        <button className={`${chip} ${showChords ? "bg-accent text-white" : "bg-accent-soft"}`} onClick={() => setShowChords(!showChords)}>
+        <button className={`${chip} ${showChords ? "bg-accent text-on-accent" : "bg-accent-soft"}`} onClick={() => setShowChords(!showChords)}>
           🎹 צורות
         </button>
         <button
@@ -257,7 +257,7 @@ export default function SongPage() {
                             const idx = sequence.findIndex((x) => x.line === li && x.seg === si);
                             if (idx >= 0 && player) player.jump(idx);
                           }}
-                          className={`self-start rounded-md px-0.5 text-start font-bold ${isCurrent ? "bg-accent text-white" : "text-accent"}`}
+                          className={`self-start rounded-md px-0.5 text-start font-bold ${isCurrent ? "bg-accent text-on-accent" : "text-accent"}`}
                           style={{ fontSize: fontSize * 0.85 }}
                         >
                           {s.chord}
@@ -302,7 +302,7 @@ export default function SongPage() {
             <>
               <button
                 aria-label={player.playing ? "עצירה" : "נגינה יחד"}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-2xl text-white shadow-md land:h-10 land:w-10"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-2xl text-on-accent shadow-md land:h-10 land:w-10"
                 onClick={() => {
                   setScrolling(false);
                   return player.playing ? player.pause() : void player.play();
@@ -338,7 +338,7 @@ export default function SongPage() {
             </>
           )}
           <button
-            className={`${chip} ${scrolling ? "bg-accent text-white" : "bg-accent-soft"}`}
+            className={`${chip} ${scrolling ? "bg-accent text-on-accent" : "bg-accent-soft"}`}
             onClick={() => {
               player?.pause();
               setScrolling(!scrolling);
