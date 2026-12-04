@@ -26,6 +26,7 @@ export function HintKeys({
   voice = null,
   range = null,
   marks,
+  special,
 }: {
   from: number;
   to: number;
@@ -39,6 +40,8 @@ export function HintKeys({
   range?: [number, number] | null;
   /** Extra marks (e.g. the range ends), by MIDI note. */
   marks?: Map<number, string>;
+  /** Pitch classes that give the mode its colour: outlined. */
+  special?: Set<number>;
 }) {
   const W = 22;
   const H = 96;
@@ -60,9 +63,12 @@ export function HintKeys({
     return (
       <g key={p} opacity={dim(p) ? 0.35 : 1}>
         <rect x={x} y={black ? 0 : 0.5} width={w} height={h} rx={black ? 2 : 3} fill={fill} stroke="var(--key-line)" strokeWidth={black ? (role && FILL[role] ? 1 : 0) : 0.8} />
+        {special?.has(pc(p)) && role && role !== "out" && (
+          <rect x={x + 1.5} y={black ? 1.5 : 2} width={w - 3} height={h - 3.5} rx={black ? 1.5 : 2.5} fill="none" stroke="var(--accent-2)" strokeWidth={2.2} strokeDasharray="3 2" />
+        )}
         {role === "avoid" && <circle cx={x + w / 2} cy={black ? h - 9 : h - 10} r={3} fill="#d97706" />}
         {labels?.get(pc(p)) && role && FILL[role] && (
-          <text x={x + w / 2} y={black ? h - 6 : h - 7} textAnchor="middle" fontSize={black ? 7.5 : 8.5} fontWeight={700} fill={role === "root" || role === "guide" ? "var(--on-accent)" : "var(--key-black)"}>
+          <text x={x + w / 2} y={black ? h - 6 : h - 7} textAnchor="middle" fontSize={(black ? 7.5 : 8.5) - (labels.get(pc(p))!.length > 2 ? 1.5 : 0)} fontWeight={700} fill={role === "root" || role === "guide" ? "var(--on-accent)" : "var(--key-black)"}>
             {labels.get(pc(p))}
           </text>
         )}

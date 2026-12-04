@@ -280,6 +280,13 @@ export default function Home() {
             <div className="mt-1 font-semibold">מטרונום</div>
             <div className="text-sm text-muted">טאפ, חלוקות והגברה הדרגתית עד הטמפו</div>
           </Link>
+          <Link href="/tools/modes" className="col-span-2 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <div className="text-3xl">🎶</div>
+            <div className="min-w-0">
+              <div className="font-semibold">מודוסים וסולמות</div>
+              <div className="text-sm text-muted">דורי, מיקסולידי, לידי ועוד: הצלילים, הצבע של כל אחד ולאיזה אקורד הוא מתאים</div>
+            </div>
+          </Link>
         </div>
       </section>
 

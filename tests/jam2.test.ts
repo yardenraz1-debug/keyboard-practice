@@ -156,3 +156,61 @@ test("bar roles and horn backgrounds", () => {
   const traded = hornBackgrounds(bars, 4, "Cm7", barRoles("trade", 1, bars.length), 120);
   assert.ok(traded.every((n) => Math.floor(n.beat / 16) % 2 === 1), "no backgrounds under the soloist");
 });
+
+import { FAMILY_HE, formula, modeOf, OPTIONS, parentOf, SCALES, scaleById, scaleNotes, scaleOptions } from "../src/lib/jam/modes";
+
+test("modes: steps, formulas, spelling and parent scales", () => {
+  assert.deepEqual(scaleById("dorian")!.steps, [0, 2, 3, 5, 7, 9, 10]);
+  assert.deepEqual(scaleById("lydian")!.steps, [0, 2, 4, 6, 7, 9, 11]);
+  assert.deepEqual(scaleById("altered")!.steps, [0, 1, 3, 4, 6, 8, 10]);
+  assert.deepEqual(scaleById("phrygianDom")!.steps, [0, 1, 4, 5, 7, 8, 10]);
+  assert.deepEqual(modeOf([0, 2, 4, 5, 7, 9, 11], 6), [0, 2, 3, 5, 7, 8, 10]);
+  assert.deepEqual(formula(scaleById("dorian")!), ["1", "2", "b3", "4", "5", "6", "b7"]);
+  assert.deepEqual(formula(scaleById("lydian")!), ["1", "2", "3", "#4", "5", "6", "7"]);
+  assert.deepEqual(formula(scaleById("altered")!), ["1", "b2", "b3", "b4", "b5", "b6", "b7"]);
+  assert.deepEqual(scaleNotes(scaleById("dorian")!, "D"), ["D", "E", "F", "G", "A", "B", "C"]);
+  assert.deepEqual(scaleNotes(scaleById("mixolydian")!, "Bb"), ["Bb", "C", "D", "Eb", "F", "G", "Ab"]);
+  assert.deepEqual(scaleNotes(scaleById("lydian")!, "F"), ["F", "G", "A", "B", "C", "D", "E"]);
+  assert.deepEqual(parentOf(scaleById("dorian")!, 2), { name: "C", family: "major" });
+  assert.deepEqual(parentOf(scaleById("mixolydian")!, 7), { name: "C", family: "major" });
+  assert.deepEqual(parentOf(scaleById("altered")!, 7), { name: "Ab", family: "melodic" });
+  assert.deepEqual(parentOf(scaleById("lydianDom")!, 5), { name: "C", family: "melodic" });
+  assert.equal(parentOf(scaleById("blues")!, 0), null);
+  assert.equal(parentOf(scaleById("ionian")!, 0), null, "the parent scale itself");
+  assert.equal(FAMILY_HE.major, "מז'ור");
+  // Every scale is unique, sorted, and every chord kind has options.
+  for (const s of SCALES) assert.deepEqual([...s.steps].sort((a, b) => a - b), s.steps, s.id);
+  for (const ids of Object.values(OPTIONS)) for (const id of ids) assert.ok(scaleById(id), id);
+});
+
+test("scale options per chord, and roles with the chosen mode", () => {
+  const cm = jazzChord("Cm7")!;
+  assert.deepEqual(scaleOptions(cm.kind, cm.scale).map((s) => s.id).slice(0, 3), ["dorian", "aeolian", "phrygian"]);
+  const lyd = jazzChord("Cmaj7#11")!;
+  assert.equal(scaleOptions(lyd.kind, lyd.scale)[0].id, "lydian", "the chord's own scale first");
+  // Aeolian over m7: the b6 is a note to lean on less; Phrygian: the b2 too; Dorian: no such notes.
+  assert.equal(roleOf(cm, 8, scaleById("aeolian")!.steps), "avoid");
+  assert.equal(roleOf(cm, 1, scaleById("phrygian")!.steps), "avoid");
+  assert.equal(roleOf(cm, 9, scaleById("dorian")!.steps), "color");
+  assert.equal(roleOf(cm, 9, scaleById("aeolian")!.steps), "out");
+  const g7 = jazzChord("G7")!;
+  assert.equal(roleOf(g7, 1, scaleById("altered")!.steps), "color", "b9 is a tension on a dominant");
+  assert.equal(roleOf(g7, 6, scaleById("blues")!.steps), "color");
+  assert.equal(roleOf(g7, 6, scaleById("mixolydian")!.steps), "out");
+  const pent = chordHints(jazzChord("Am7")!, scaleById("minPent")!.steps);
+  assert.deepEqual(pent.map((h) => h.name), ["A", "C", "D", "E", "G"]);
+});
+
+import { spelledScale } from "../src/lib/jam/modes";
+
+test("scales are written the clearest way", () => {
+  assert.deepEqual(spelledScale(scaleById("dorian")!, 1), { root: "C#", notes: ["C#", "D#", "E", "F#", "G#", "A#", "B"] });
+  assert.deepEqual(spelledScale(scaleById("ionian")!, 1), { root: "Db", notes: ["Db", "Eb", "F", "Gb", "Ab", "Bb", "C"] });
+  assert.deepEqual(spelledScale(scaleById("mixolydian")!, 10).notes, ["Bb", "C", "D", "Eb", "F", "G", "Ab"]);
+  assert.equal(spelledScale(scaleById("lydian")!, 6).root, "Gb", "Gb Lydian has no B# or E#");
+  for (let pc = 0; pc < 12; pc++)
+    for (const s of SCALES.filter((x) => x.steps.length === 7)) {
+      const { notes } = spelledScale(s, pc);
+      assert.ok(notes.every((n) => !/##|bb/.test(n)), `${s.id} on ${pc}: ${notes}`);
+    }
+});

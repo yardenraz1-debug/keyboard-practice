@@ -4,9 +4,13 @@
 // range), the safest notes (guide tones), colour notes, how the guide tones move to the next chord, and,
 // with the microphone on, whether the note she sings fits.
 
+import Link from "next/link";
+import { setScalePref, useScalePrefs } from "@/lib/client/jam/scalePrefs";
+import { playSequence } from "@/lib/client/tones";
 import { chordHints, guideMoves, roleOf, ROLE_HE, type HintNote, type Role } from "@/lib/jam/hints";
 import { jazzChord } from "@/lib/jam/jazzChord";
-import { midiName, solfege } from "@/lib/theory";
+import { FAMILY_HE, parentOf, scaleOptions } from "@/lib/jam/modes";
+import { intervalName, midiName, solfege } from "@/lib/theory";
 import { HintKeys } from "./HintKeys";
 import { prettyChord } from "./JamParts";
 
@@ -46,11 +50,19 @@ export function HintsCard({
   listening: boolean;
   onListen: (() => void) | null;
 }) {
+  const prefs = useScalePrefs();
   const jc = chord ? jazzChord(chord, next) : null;
   if (!jc) return null;
-  const hints = chordHints(jc);
+  // The scale or mode: the one she picked for this kind of chord, else the chord's own.
+  const options = scaleOptions(jc.kind, jc.scale);
+  const picked = options.find((o) => o.id === prefs[jc.kind]) ?? options[0];
+  const scale = picked?.steps ?? jc.scale;
+  const hints = chordHints(jc, scale);
   const roles = new Map<number, Role>(hints.map((h) => [h.pc, h.role]));
-  const labels = new Map<number, string>(hints.filter((h) => h.role !== "avoid").map((h) => [h.pc, solfege(h.name).replace(/[♭#b]/g, "")]));
+  const special = new Set((picked?.special ?? []).map((x) => (jc.root + x) % 12));
+  const parent = picked ? parentOf(picked, jc.root) : null;
+  const specialNames = (picked?.special ?? []).map((x) => hints.find((h) => h.semis === x)).filter((h): h is HintNote => !!h);
+  const labels = new Map<number, string>(hints.filter((h) => h.role !== "avoid").map((h) => [h.pc, he(h.name)]));
   const guides = hints.filter((h) => h.role === "guide" || h.role === "root").sort((a, b) => (a.role === "guide" ? -1 : 1) - (b.role === "guide" ? -1 : 1));
   const others = hints.filter((h) => h.role === "chord");
   const colors = hints.filter((h) => h.role === "color");
@@ -88,12 +100,49 @@ export function HintsCard({
         <h3 className="min-w-0 truncate font-semibold">
           איך לאלתר על <span dir="ltr">{prettyChord(chord)}</span>
         </h3>
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-sm">
-          {jc.scaleName.he} <span className="text-muted">· {jc.scaleName.en}</span>
-        </span>
+        <Link href="/tools/modes" className="shrink-0 text-sm text-accent underline">
+          📖 מודוסים
+        </Link>
       </div>
 
-      <HintKeys from={from} to={to} roles={roles} labels={labels} voice={listening ? voice : null} range={range} />
+      {options.length > 1 && (
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5">
+          {options.map((o, i) => (
+            <button
+              key={o.id}
+              onClick={() => setScalePref(jc.kind, i === 0 ? null : o.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-sm ring-1 ${o.id === picked?.id ? "bg-accent text-on-accent ring-accent" : "bg-card ring-line"}`}
+            >
+              {o.he}
+              {i === 0 && <span className={o.id === picked?.id ? "" : "text-muted"}> ★</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {picked && (
+        <div className="space-y-0.5 text-sm">
+          <div>
+            <span className="font-semibold">
+              <span dir="ltr">{pretty(jc.rootName)}</span> {picked.he}
+            </span>{" "}
+            <span className="text-muted">
+              (<span dir="ltr">{picked.en}</span>) · {picked.mood}
+            </span>
+          </div>
+          {parent && (
+            <div className="text-muted">
+              אותם צלילים כמו {he(parent.name)} {FAMILY_HE[parent.family]}, רק מתחילים מ{he(jc.rootName)}
+            </div>
+          )}
+          {specialNames.length > 0 && (
+            <div className="text-muted">
+              הצליל שנותן את הצבע: {specialNames.map((h) => `${he(h.name)} (${intervalName(h.semis)})`).join(", ")} <span className="text-accent-2">◆</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      <HintKeys from={from} to={to} roles={roles} labels={labels} voice={listening ? voice : null} range={range} special={special} />
 
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         {(["guide", "chord", "color"] as Role[]).map((r) => (
@@ -139,6 +188,18 @@ export function HintsCard({
           </div>
         )}
       </div>
+
+      <button
+        className="text-sm text-accent underline"
+        onClick={() => {
+          // The scale up and down, starting from the root in her range (or around middle C).
+          const base = range ? range[0] + ((((jc.root - range[0]) % 12) + 12) % 12) : 60 + jc.root;
+          const up = [...scale, 12].map((x) => base + x);
+          void playSequence([...up, ...up.slice(0, -1).reverse()], 0.28);
+        }}
+      >
+        ▶ לשמוע את הסולם
+      </button>
 
       {onListen && (
         <div className="flex items-center gap-2">

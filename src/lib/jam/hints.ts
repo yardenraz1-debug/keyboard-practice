@@ -8,18 +8,25 @@ import type { JazzChord, Kind } from "./jazzChord";
 
 export type Role = "root" | "guide" | "chord" | "color" | "avoid" | "out";
 
-/** Notes that clash when held over the chord (fine in passing). */
-const AVOID: Partial<Record<Kind, number[]>> = { maj: [5], maj6: [5], dom: [5], sus: [4], half: [1] };
+/**
+ * A note that clashes when held over the chord (fine in passing): a scale note a half step above a chord
+ * tone (the 4th over a major chord, the b6 in Aeolian, the b2 in Phrygian and Locrian). Over dominant
+ * chords b9 and b13 are wanted tensions, so only the 4th counts; over sus chords, the 3rd.
+ */
+function isAvoid(kind: Kind, tones: number[], s: number): boolean {
+  if (kind === "sus") return s === 4;
+  if (kind.startsWith("dom")) return s === 5 && tones.includes(4);
+  return tones.includes((s + 11) % 12);
+}
 
-/** Role of a note (semitones above the chord's root) over the chord. */
-export function roleOf(jc: JazzChord, semis: number): Role {
+/** Role of a note (semitones above the chord's root) over the chord, with the scale she chose (or the chord's own). */
+export function roleOf(jc: JazzChord, semis: number, scale: number[] = jc.scale): Role {
   const s = ((semis % 12) + 12) % 12;
   if (s === 0) return "root";
   if (jc.guide.includes(s)) return "guide";
   if (jc.tones.includes(s)) return "chord";
-  if ((AVOID[jc.kind] ?? []).includes(s) && !(jc.kind === "maj" && jc.scale.includes(6) && s === 5)) return "avoid";
-  if (jc.scale.includes(s)) return "color";
-  return "out";
+  if (!scale.includes(s)) return "out";
+  return isAvoid(jc.kind, jc.tones, s) ? "avoid" : "color";
 }
 
 /** Name of a note's place in the chord: "3", "b7", "9", "#11"... */
@@ -74,11 +81,11 @@ export interface HintNote {
   role: Role;
 }
 
-/** Every note of the chord's scale (and the out notes), with its role. */
-export function chordHints(jc: JazzChord): HintNote[] {
+/** Every note of the chord and the scale (the chord's own, or one she chose), with its role. */
+export function chordHints(jc: JazzChord, scale: number[] = jc.scale): HintNote[] {
   const out: HintNote[] = [];
   for (let s = 0; s < 12; s++) {
-    const role = roleOf(jc, s);
+    const role = roleOf(jc, s, scale);
     if (role === "out") continue;
     out.push({ semis: s, pc: (jc.root + s) % 12, name: noteName(jc, s), degree: degreeOf(jc, s), role });
   }
