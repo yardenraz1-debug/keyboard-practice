@@ -8,7 +8,6 @@ let piano: Piano | null = null;
 async function ready(): Promise<Piano> {
   if (!piano) piano = new Piano();
   await piano.unlock();
-  await piano.load();
   return piano;
 }
 

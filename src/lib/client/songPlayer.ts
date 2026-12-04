@@ -3,6 +3,7 @@
 // chord on the piano (bass + right hand) and says which chord is current, so the screen can follow.
 
 import { chordKeys } from "@/lib/chords";
+import { onAudioReset } from "./audio";
 import { Piano } from "./score/piano";
 
 export class SongPlayer {
@@ -19,8 +20,20 @@ export class SongPlayer {
   private stops: (() => void)[] = [];
   private listeners = new Set<() => void>();
 
+  private offReset: () => void;
+
   constructor(chords: string[]) {
     this.chords = chords;
+    // The sound engine was replaced (the phone was asleep): stop on the chord we were at.
+    this.offReset = onAudioReset(() => {
+      if (!this.playing) return;
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.stops = [];
+      this.playing = false;
+      this.startIndex = Math.max(0, Math.min(this.lastIndex, this.chords.length - 1));
+      this.emit();
+    });
   }
 
   onChange(fn: () => void): () => void {
@@ -142,11 +155,10 @@ export class SongPlayer {
     this.setTempo(this.bpm);
   }
 
-  /** Play one chord now (tapping a chord). */
+  /** Play one chord now (tapping a chord). Sounds right away, even before the piano samples load. */
   async preview(chord: string) {
     if (!this.piano) this.piano = new Piano();
     await this.piano.unlock();
-    await this.piano.load();
     const k = chordKeys(chord);
     if (!k) return;
     const t = this.piano.ctx.currentTime + 0.02;
@@ -157,7 +169,8 @@ export class SongPlayer {
   destroy() {
     this.pause();
     this.listeners.clear();
-    void this.piano?.ctx.close();
+    this.offReset();
+    this.piano?.dispose();
     this.piano = null;
   }
 }

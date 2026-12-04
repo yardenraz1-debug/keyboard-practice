@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Frank_Ruhl_Libre, Fredoka, Heebo, Rubik } from "next/font/google";
 import "./globals.css";
+import { AudioUnlock } from "@/components/AudioUnlock";
 import { NoBrowserMenu } from "@/components/NoBrowserMenu";
 import { OfflineSupport } from "@/components/OfflineSupport";
 import { PracticeBar } from "@/components/PracticeBar";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeWatcher />
+        <AudioUnlock />
         <OfflineSupport />
         <NoBrowserMenu />
         <PracticeBar />

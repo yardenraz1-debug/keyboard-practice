@@ -3,6 +3,7 @@
 // hand, and tells the screens where it is ("score time" = ms at 100% speed).
 
 import { firstNoteFrom, type ScoreModel } from "@/lib/score/model";
+import { onAudioReset } from "../audio";
 import { Piano } from "./piano";
 
 export type Hands = "both" | "right" | "left";
@@ -25,9 +26,21 @@ export class Player {
   private timer: ReturnType<typeof setInterval> | null = null;
   private stops: (() => void)[] = [];
   private listeners = new Set<() => void>();
+  private lastTime = 0;
+  private offReset: () => void;
 
   constructor(model: ScoreModel) {
     this.model = model;
+    // The sound engine was replaced (the phone was asleep): stop where we were; a tap plays on.
+    this.offReset = onAudioReset(() => {
+      if (!this.playing) return;
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.stops = [];
+      this.playing = false;
+      this.pos = Math.max(0, this.lastTime);
+      this.emit();
+    });
   }
 
   onChange(fn: () => void): () => void {
@@ -132,6 +145,7 @@ export class Player {
     if (!piano || !this.playing) return;
     const notes = this.model.notes;
     const now = piano.ctx.currentTime;
+    this.lastTime = this.time;
     const horizon = this.pos + (now + LOOKAHEAD - this.anchorCtx) * 1000 * this.rate;
     const loopEnd = this.loop ? this.loop.end : this.model.duration;
 
@@ -159,7 +173,8 @@ export class Player {
   destroy() {
     this.pause();
     this.listeners.clear();
-    void this.piano?.ctx.close();
+    this.offReset();
+    this.piano?.dispose();
     this.piano = null;
   }
 }

@@ -5,6 +5,7 @@
 // the sheet music and the songs.
 
 import { useSyncExternalStore } from "react";
+import { audioContext, onAudioReset, output, wakeAudio } from "./audio";
 
 export const BPM_LOW = 20;
 export const BPM_HIGH = 300;
@@ -40,6 +41,7 @@ class Metronome {
   version = 0;
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
+  private outCtx: AudioContext | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextTime = 0;
   private tickInBar = 0;
@@ -48,6 +50,17 @@ class Metronome {
   private taps: number[] = [];
   private listeners = new Set<() => void>();
   private wake: WakeLockSentinel | null = null;
+  // The sound engine was replaced (the phone was asleep): keep ticking on the new one.
+  private offReset =
+    typeof window === "undefined"
+      ? () => {}
+      : onAudioReset(() => {
+          if (!this.playing) return;
+          const ctx = this.attach(audioContext());
+          this.nextTime = ctx.currentTime + 0.08;
+          this.tickInBar = 0;
+          this.queue = [];
+        });
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -58,23 +71,20 @@ class Metronome {
     for (const fn of this.listeners) fn();
   }
 
+  /** The app's shared sound engine, woken by the tap; a gain of our own on it. */
   private async audio(): Promise<AudioContext> {
-    if (!this.ctx) {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new Ctx({ latencyHint: "interactive" });
-      this.out = this.ctx.createGain();
+    return this.attach(await wakeAudio());
+  }
+
+  private attach(ctx: AudioContext): AudioContext {
+    this.ctx = ctx;
+    if (!this.out || this.outCtx !== ctx) {
+      this.out = ctx.createGain();
       this.out.gain.value = 0.9;
-      this.out.connect(this.ctx.destination);
+      this.out.connect(output());
+      this.outCtx = ctx;
     }
-    // iPhone: play through the silent switch, like a music app.
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    try {
-      if (nav.audioSession) nav.audioSession.type = "playback";
-    } catch {
-      /* not supported */
-    }
-    if (this.ctx.state !== "running") await this.ctx.resume();
-    return this.ctx;
+    return ctx;
   }
 
   async start() {
