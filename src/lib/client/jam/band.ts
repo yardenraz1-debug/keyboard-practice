@@ -4,7 +4,8 @@
 // The tune plays as blocks one after another: count-in, intro (the last 4 bars), choruses, ending.
 
 import { formBars, endingChord, transposeBars, tuneKey, chordAt, type Bar, type Feel, type Tune } from "@/lib/jam/chart";
-import { arrange, countIn, endingHit, freshState, swingRatio, swung, type ArrangeState, type BandEvent } from "@/lib/jam/arranger";
+import { arrange, countIn, endingHit, freshState, swingRatio, swung, type ArrangeState, type BandEvent, type NoteEvent } from "@/lib/jam/arranger";
+import { barRoles, hornBackgrounds, hornWindows, SOLO_EVENT, SOLO_RANGE, soloLine, type BarRole, type SoloInst, type SoloMode } from "@/lib/jam/solo";
 import { onAudioReset, wakeAudio } from "../audio";
 import { Piano, Sampler, SampleSet, sampleList } from "../score/piano";
 import { DrumKit, prepareDrums } from "./drums";
@@ -13,6 +14,7 @@ export interface Mix {
   piano: number;
   bass: number;
   drums: number;
+  horns: number;
 }
 
 export interface BandSettings {
@@ -26,10 +28,17 @@ export interface BandSettings {
   countIn: number;
   /** The band plays the last 4 bars first, to set the key. */
   intro: boolean;
+  /** Example solos: off, one chorus then hers, trading 4 bars, or call and response (2 bars each). */
+  solo: SoloMode;
+  soloInst: SoloInst;
+  /** Two horns holding guide tones behind her. */
+  horns: boolean;
+  /** Her vocal range (MIDI), for call-and-response phrases she can echo. */
+  voice: [number, number] | null;
   mix: Mix;
 }
 
-export const DEFAULT_MIX: Mix = { piano: 1, bass: 1, drums: 1 };
+export const DEFAULT_MIX: Mix = { piano: 1, bass: 1, drums: 1, horns: 1 };
 
 type BlockKind = "count" | "intro" | "chorus" | "end";
 
@@ -40,6 +49,7 @@ interface Block {
   beats: number;
   bars: Bar[];
   formStart: number; // form bar of the block's first bar
+  roles: BarRole[]; // who plays each bar: the soloist ("horn") or her ("you")
   events: BandEvent[];
   next: number; // first event not yet scheduled
 }
@@ -55,14 +65,31 @@ export interface BandPos {
   countdown: number;
   chord: string | null;
   next: string | null;
+  /** In the example-solo modes: the soloist's bar or hers. */
+  role: BarRole;
+}
+
+/** The solo notes around the playhead, for drawing: the 4 bars (or 2 x 2 in call and response) being played. */
+export interface SoloView {
+  notes: { beat: number; dur: number; midi: number }[];
+  /** Beat of the playhead inside the view. */
+  at: number;
+  beats: number;
+  role: BarRole;
 }
 
 const LOOKAHEAD = 0.25;
 const TICK = 30;
 const BASS = new SampleSet(sampleList("/instruments/bass", 1, 4));
+const SAX = new SampleSet(sampleList("/instruments/sax", 2, 6));
+const TRUMPET = new SampleSet(sampleList("/instruments/trumpet", 3, 6));
 
 export function loadBand(): Promise<unknown> {
   return Promise.all([BASS.load(), prepareDrums()]);
+}
+
+export function loadHorns(): Promise<unknown> {
+  return Promise.all([SAX.load(), TRUMPET.load()]);
 }
 
 export class JamBand {
@@ -78,6 +105,8 @@ export class JamBand {
   private piano = new Piano(3.9);
   private bass = new Sampler(BASS, { release: 0.06, fallback: "bass", volume: 1.8 });
   private drums = new DrumKit(0.5);
+  private sax = new Sampler(SAX, { release: 0.09, fallback: "none", volume: 2.3 });
+  private trumpet = new Sampler(TRUMPET, { release: 0.09, fallback: "none", volume: 2.1 });
   private blocks: Block[] = [];
   private state: ArrangeState = freshState();
   private seed = Math.floor(Math.random() * 1e9);
@@ -128,7 +157,7 @@ export class JamBand {
 
   private idlePos(): BandPos {
     const b = this.form[this.startBar] ?? this.form[0];
-    return { playing: false, kind: "stopped", chorus: 0, bar: this.startBar, beat: 0, countdown: 0, chord: b?.chords[0].symbol ?? null, next: this.nextChord(this.startBar, 0) };
+    return { playing: false, kind: "stopped", chorus: 0, bar: this.startBar, beat: 0, countdown: 0, chord: b?.chords[0].symbol ?? null, next: this.nextChord(this.startBar, 0), role: null };
   }
 
   /** The chord after the one at (bar, chord index), going round the form. */
@@ -152,7 +181,9 @@ export class JamBand {
       this.anchorBeat = this.beatAt(now);
       this.anchorTime = now;
     }
-    if ((change.steps !== undefined && change.steps !== before.steps) || (change.feel !== undefined && change.feel !== before.feel)) {
+    const soloChanged = (["solo", "soloInst", "horns"] as const).some((k) => change[k] !== undefined && change[k] !== before[k]);
+    if (soloChanged && (this.settings.solo !== "off" || this.settings.horns)) void loadHorns().catch(() => {});
+    if ((change.steps !== undefined && change.steps !== before.steps) || (change.feel !== undefined && change.feel !== before.feel) || soloChanged) {
       this.form = this.makeForm();
       if (this.playing) this.rearrangeFromNextBar();
       else this.pos = this.idlePos();
@@ -167,6 +198,8 @@ export class JamBand {
     this.piano.volume = 3.9 * m.piano;
     this.bass.volume = 1.8 * m.bass;
     this.drums.volume = 0.5 * m.drums;
+    this.sax.volume = 2.3 * m.horns;
+    this.trumpet.volume = 2.1 * m.horns;
   }
 
   // ---------- timeline ----------
@@ -201,7 +234,37 @@ export class JamBand {
       },
       this.state,
     );
-    return { kind: "chorus", chorus, start, beats: bars.length * this.bpb, bars, formStart: fromBar, events, next: 0 };
+    const roles = barRoles(this.settings.solo, chorus, bars.length, fromBar);
+    this.addSoloists(events, bars, next, roles, chorus * 101 + fromBar);
+    return { kind: "chorus", chorus, start, beats: bars.length * this.bpb, bars, formStart: fromBar, roles, events, next: 0 };
+  }
+
+  /** The example solo (or call phrases) and the horn backgrounds, added to a block's events. */
+  private addSoloists(events: BandEvent[], bars: Bar[], next: string | null, roles: BarRole[], salt: number) {
+    const s = this.settings;
+    const extra: NoteEvent[] = [];
+    if (s.solo !== "off") {
+      const windows = hornWindows(roles, this.bpb);
+      if (windows.length) {
+        let [lo, hi] = SOLO_RANGE[s.soloInst];
+        if (s.solo === "call" && s.voice) {
+          // Phrases to echo sit in her range (as far as the instrument goes).
+          lo = Math.max(44, s.voice[0] + 2);
+          hi = Math.min(84, s.voice[1] - 2);
+          if (hi - lo < 7) [lo, hi] = SOLO_RANGE[s.soloInst];
+        }
+        extra.push(...soloLine(bars, this.bpb, next, windows, { lo, hi, seed: this.seed + salt, feel: s.feel, tempo: s.tempo, inst: SOLO_EVENT[s.soloInst], simple: s.solo === "call" }));
+        // The pianist comps more quietly under a piano solo.
+        if (s.soloInst === "piano") {
+          for (const e of events) if (e.kind === "note" && e.inst === "piano" && windows.some(([a, b]) => e.beat >= a && e.beat < b)) e.vel *= 0.7;
+        }
+      }
+    }
+    if (s.horns) extra.push(...hornBackgrounds(bars, this.bpb, next, roles, s.tempo));
+    if (extra.length) {
+      events.push(...extra);
+      events.sort((x, y) => x.beat - y.beat);
+    }
   }
 
   private appendNext() {
@@ -221,14 +284,16 @@ export class JamBand {
     const done = last.chorus;
     if (this.settings.choruses > 0 && done >= this.settings.choruses) {
       const hit = endingHit(endingChord(this.tune, this.settings.steps), this.state, this.bpb);
-      this.blocks.push({ kind: "end", chorus: done, start, beats: this.bpb * 2, bars: [], formStart: -1, events: hit, next: 0 });
+      this.blocks.push({ kind: "end", chorus: done, start, beats: this.bpb * 2, bars: [], formStart: -1, roles: [], events: hit, next: 0 });
     } else this.blocks.push(this.chorusBlock(done + 1, 0, start));
   }
 
   private introBlock(start: number): Block {
     const bars = this.form.slice(-4);
     const events = arrange(bars, this.form[0].chords[0].symbol, { feel: this.settings.feel, beatsPerBar: this.bpb, seed: this.seed + 17, twoFeel: this.settings.feel === "swing", barOffset: this.form.length - 4 }, this.state);
-    return { kind: "intro", chorus: 0, start, beats: bars.length * this.bpb, bars, formStart: this.form.length - bars.length, events, next: 0 };
+    const roles: BarRole[] = bars.map(() => null);
+    if (this.settings.horns) this.addSoloists(events, bars, this.form[0].chords[0].symbol, roles, 7);
+    return { kind: "intro", chorus: 0, start, beats: bars.length * this.bpb, bars, formStart: this.form.length - bars.length, roles, events, next: 0 };
   }
 
   /** Key or feel changed while playing: finish this bar as it was, then go on with the new one. */
@@ -248,6 +313,7 @@ export class JamBand {
     b.beats = cut;
     const formBar = b.formStart + barIn;
     b.bars = b.bars.slice(0, barIn);
+    b.roles = b.roles.slice(0, barIn);
     if (b.kind === "intro") return; // the chorus after it is made with the new settings
     this.blocks.push(this.chorusBlock(b.chorus, formBar, b.start + cut));
   }
@@ -265,14 +331,15 @@ export class JamBand {
   async play(): Promise<void> {
     if (this.playing) return;
     await this.piano.unlock();
-    await Promise.race([Promise.all([this.piano.load(), loadBand()]).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+    const horns = this.settings.solo !== "off" || this.settings.horns;
+    await Promise.race([Promise.all([this.piano.load(), loadBand(), horns ? loadHorns() : null]).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
     if (this.playing) return;
     const ctx = await wakeAudio();
     this.state = freshState();
     this.seed = Math.floor(Math.random() * 1e9);
     this.blocks = [];
     const n = this.settings.countIn;
-    if (n > 0) this.blocks.push({ kind: "count", chorus: 0, start: 0, beats: n * this.bpb, bars: [], formStart: -1, events: countIn(n, this.bpb), next: 0 });
+    if (n > 0) this.blocks.push({ kind: "count", chorus: 0, start: 0, beats: n * this.bpb, bars: [], formStart: -1, roles: [], events: countIn(n, this.bpb), next: 0 });
     else this.blocks.push(this.startBar === 0 && this.settings.intro ? this.introBlock(0) : this.chorusBlock(1, this.startBar, 0));
     this.anchorBeat = 0;
     this.anchorTime = ctx.currentTime + 0.12;
@@ -343,7 +410,7 @@ export class JamBand {
           this.stops.push({ end: at + 2.5, stop: this.drums.play(e.drum, at, e.vel) });
         } else {
           const dur = e.dur * spb;
-          const inst = e.inst === "bass" ? this.bass : this.piano;
+          const inst = e.inst === "bass" ? this.bass : e.inst === "sax" ? this.sax : e.inst === "trumpet" ? this.trumpet : this.piano;
           this.stops.push({ end: at + dur + 0.5, stop: inst.play(e.midi, at, dur, e.vel) });
         }
       }
@@ -370,24 +437,44 @@ export class JamBand {
     if (b.kind === "count") {
       const firstBar = this.settings.intro && this.startBar === 0 ? this.form.length - 4 : this.startBar;
       const fb = this.form[firstBar];
-      pos = { playing: true, kind: "count", chorus: 0, bar: -1, beat, countdown: Math.max(1, Math.ceil(b.beats - rel)), chord: fb?.chords[0].symbol ?? null, next: this.nextChord(firstBar, 0) };
+      pos = { playing: true, kind: "count", chorus: 0, bar: -1, beat, countdown: Math.max(1, Math.ceil(b.beats - rel)), chord: fb?.chords[0].symbol ?? null, next: this.nextChord(firstBar, 0), role: null };
     } else if (b.kind === "end") {
-      pos = { playing: true, kind: "end", chorus: b.chorus, bar: -1, beat, countdown: 0, chord: endingChord(this.tune, this.settings.steps), next: null };
+      pos = { playing: true, kind: "end", chorus: b.chorus, bar: -1, beat, countdown: 0, chord: endingChord(this.tune, this.settings.steps), next: null, role: null };
     } else {
       const barIn = Math.min(b.bars.length - 1, Math.floor(rel / this.bpb));
       const formBar = b.formStart + barIn;
       const { chord, index } = chordAt(b.bars[barIn], rel % this.bpb);
-      pos = { playing: true, kind: b.kind, chorus: b.chorus, bar: formBar, beat, countdown: 0, chord: chord.symbol, next: this.nextChord(formBar, index) };
+      pos = { playing: true, kind: b.kind, chorus: b.chorus, bar: formBar, beat, countdown: 0, chord: chord.symbol, next: this.nextChord(formBar, index), role: b.roles[barIn] ?? null };
     }
     const p = this.pos;
-    if (p.kind !== pos.kind || p.bar !== pos.bar || p.beat !== pos.beat || p.chord !== pos.chord || p.countdown !== pos.countdown || p.chorus !== pos.chorus || !p.playing) {
+    if (p.kind !== pos.kind || p.bar !== pos.bar || p.beat !== pos.beat || p.chord !== pos.chord || p.countdown !== pos.countdown || p.chorus !== pos.chorus || p.role !== pos.role || !p.playing) {
       this.pos = pos;
       this.emit();
     }
   }
 
+  /** The solo notes of the 4 bars being played (with the playhead), when a soloist is on. */
+  soloView(): SoloView | null {
+    if (!this.playing || this.settings.solo === "off") return null;
+    const beatNow = this.beatAt(this.piano.ctx.currentTime);
+    const b = this.blocks.find((x) => beatNow >= x.start && beatNow < x.start + x.beats);
+    if (!b || b.kind !== "chorus") return null;
+    const rel = beatNow - b.start;
+    const group = 4 * this.bpb;
+    // Windows of 4 form bars, so trading fours and call pairs line up with the chart.
+    const formBeat = rel + b.formStart * this.bpb;
+    const ws = Math.floor(formBeat / group) * group - b.formStart * this.bpb;
+    const notes = b.events
+      .filter((e): e is NoteEvent => e.kind === "note" && (e.inst === "sax" || e.inst === "trumpet" || e.inst === "lead") && e.beat >= ws && e.beat < ws + group)
+      .map((e) => ({ beat: e.beat - ws, dur: e.dur, midi: e.midi }));
+    const barIn = Math.min(b.roles.length - 1, Math.floor(rel / this.bpb));
+    return { notes, at: rel - ws, beats: group, role: b.roles[barIn] ?? null };
+  }
+
   destroy() {
     this.stop();
+    this.sax.dispose();
+    this.trumpet.dispose();
     this.listeners.clear();
     this.offReset();
     this.piano.dispose();

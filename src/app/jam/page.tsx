@@ -6,6 +6,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { prettyChord } from "@/components/jam/JamParts";
+import { VocalRangeSheet } from "@/components/jam/VocalRangeSheet";
+import { useJamProfile } from "@/lib/client/jam/profile";
+import { voiceType } from "@/lib/jam/pitch";
+import { midiName, solfege } from "@/lib/theory";
 import { field, TopBar } from "@/components/ui";
 import { loadPref, savePref } from "@/lib/client/prefs";
 import { FEEL_HE, formBars, keyAfter, LEVEL_HE, type Feel } from "@/lib/jam/chart";
@@ -34,6 +38,8 @@ export default function JamPage() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [saved, setSaved] = useState<Record<string, Saved>>({});
+  const [rangeSheet, setRangeSheet] = useState(false);
+  const profile = useJamProfile();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read her saved keys once
@@ -59,8 +65,35 @@ export default function JamPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 pb-8 safe-bottom land:max-w-3xl">
-      <TopBar back="/" title="🎤 אלתור ושירה" />
-      <p className="text-muted">בוחרים שיר, הלהקה מנגנת (פסנתר, בס ותופים) ואת שרה ומאלתרת מעליה. אפשר להעביר כל שיר לסולם שנוח לקול שלך ולהאט אותו.</p>
+      <TopBar back="/" title="🎤 אלתור ושירה">
+        <Link href="/jam/takes" className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] active:bg-accent-soft">
+          📼 הקלטות
+        </Link>
+      </TopBar>
+      <p className="text-muted">בוחרים שיר, הלהקה מנגנת (פסנתר, בס ותופים) ואת שרה ומאלתרת מעליה. אפשר להעביר כל שיר לסולם שנוח לקול שלך, להאט אותו, לשמוע סולו לדוגמה ולהקליט את עצמך.</p>
+
+      <button onClick={() => setRangeSheet(true)} className="flex w-full items-center gap-3 rounded-2xl bg-card p-3.5 text-start ring-1 ring-line active:bg-accent-soft">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-good-soft text-xl">🎙️</span>
+        <span className="min-w-0 flex-1">
+          {profile.vocal_low !== null && profile.vocal_high !== null ? (
+            <>
+              <span className="block font-medium">
+                הטווח שלי: {solfege(midiName(profile.vocal_low, true).replace(/-?\d+$/, ""))} עד {solfege(midiName(profile.vocal_high, true).replace(/-?\d+$/, ""))}{" "}
+                <span className="text-muted" dir="ltr">
+                  ({midiName(profile.vocal_low, true)}-{midiName(profile.vocal_high, true)})
+                </span>
+              </span>
+              <span className="block text-sm text-muted">בערך {voiceType(profile.vocal_low, profile.vocal_high).he} · כל שיר מציע סולם שמתאים לך</span>
+            </>
+          ) : (
+            <>
+              <span className="block font-medium">למצוא את הטווח שלי</span>
+              <span className="block text-sm text-muted">שרים צליל נמוך וגבוה, וכל שיר יציע סולם שנוח לקול שלך</span>
+            </>
+          )}
+        </span>
+        <span className="text-xl text-muted">‹</span>
+      </button>
 
       <input className={field} placeholder="חיפוש שיר או מלחין" value={q} onChange={(e) => setQ(e.target.value)} dir="auto" />
 
@@ -78,7 +111,7 @@ export default function JamPage() {
 
       <ul className="space-y-2">
         {list.map((t) => {
-          const mine = saved[t.id] ?? {};
+          const mine = profile.tunes[t.id] ?? saved[t.id] ?? {};
           const bars = formBars(t).length;
           const key = keyAfter(t, mine.steps ?? 0);
           return (
@@ -111,8 +144,9 @@ export default function JamPage() {
       </ul>
 
       <p className="text-center text-xs text-muted">
-        רק האקורדים של השירים (בלי מנגינה ומילים). הלהקה מנגנת כל כורוס קצת אחרת.
+        רק האקורדים של השירים (בלי מנגינה ומילים). הלהקה מנגנת כל כורוס קצת אחרת, והסולו לדוגמה נכתב על ידי האפליקציה.
       </p>
+      {rangeSheet && <VocalRangeSheet low={profile.vocal_low} high={profile.vocal_high} onClose={() => setRangeSheet(false)} />}
     </main>
   );
 }

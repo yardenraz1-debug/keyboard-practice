@@ -8,7 +8,7 @@
 import { chordAt, type Bar, type Feel } from "./chart";
 import { jazzChord, type JazzChord } from "./jazzChord";
 
-export type Inst = "bass" | "piano" | "horn";
+export type Inst = "bass" | "piano" | "sax" | "trumpet" | "lead";
 export type Drum = "ride" | "hat" | "hatClosed" | "kick" | "snare" | "brush" | "swish" | "cross" | "crash" | "stick";
 
 export interface NoteEvent {

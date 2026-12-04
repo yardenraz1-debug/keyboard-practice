@@ -31,7 +31,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     if (err.code === "42501" || /permission denied/i.test(msg))
       return Response.json({ error: "אין הרשאה לטבלה. צריך להריץ שוב את supabase/schema.sql (שורות ה-grant בסוף).", reason: "schema" }, { status: 500 });
     if (/^storage:|bucket not found|Bucket not found/i.test(msg))
-      return Response.json({ error: "חסר מקום האחסון לקבצי התווים (scores). צריך להריץ שוב את supabase/schema.sql.", reason: "storage" }, { status: 500 });
+      return Response.json({ error: "חסר מקום אחסון לקבצים (scores / takes). צריך להריץ שוב את supabase/schema.sql.", reason: "storage" }, { status: 500 });
     return Response.json({ error: "שגיאה בשרת" }, { status: 500 });
   }
 }

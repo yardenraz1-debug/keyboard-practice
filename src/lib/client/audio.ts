@@ -15,16 +15,29 @@ let master: GainNode | null = null;
 let stale = false; // the app was in the background: start fresh on the next tap
 let hiddenAt = 0;
 let installed = false;
+let hold = 0; // recording: never swap the engine under it
+let sessionType: "playback" | "play-and-record" = "playback";
 const resetListeners = new Set<() => void>();
 
-/** iPhone: play even when the silent switch is on (Safari 16.4+; ignored elsewhere). */
+/** iPhone: play even when the silent switch is on; "play-and-record" while the microphone is in use. */
 export function playbackSession() {
   const nav = navigator as Navigator & { audioSession?: { type: string } };
   try {
-    if (nav.audioSession && nav.audioSession.type !== "playback") nav.audioSession.type = "playback";
+    if (nav.audioSession && nav.audioSession.type !== sessionType) nav.audioSession.type = sessionType;
   } catch {
     /* not supported */
   }
+}
+
+/** The microphone is on (recording, pitch): iPhone needs the "play-and-record" audio session. */
+export function setMicSession(on: boolean) {
+  sessionType = on ? "play-and-record" : "playback";
+  playbackSession();
+}
+
+/** While recording, the engine stays as it is (a fresh one would cut the recording). */
+export function holdAudioEngine(on: boolean) {
+  hold = Math.max(0, hold + (on ? 1 : -1));
 }
 
 function create() {
@@ -98,7 +111,7 @@ let waking: Promise<AudioContext> | null = null;
  */
 export function wakeAudio(): Promise<AudioContext> {
   playbackSession();
-  if (stale && ctx) {
+  if (stale && ctx && !hold) {
     stale = false;
     recreate();
   }
@@ -111,7 +124,7 @@ export function wakeAudio(): Promise<AudioContext> {
     try {
       await settle(asked, 700);
       if ((c.state as AudioContextState) === "running") return c;
-      if (ctx !== c) return audioContext();
+      if (ctx !== c || hold) return audioContext();
       // Stuck ("interrupted", or resume never answered): a fresh engine. This is no longer inside the
       // tap, so if it stays silent the next tap anywhere finishes waking it (see installAudioUnlock).
       recreate();

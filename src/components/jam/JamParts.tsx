@@ -108,12 +108,13 @@ const MIX_ROWS: [keyof Mix, string, string][] = [
   ["piano", "🎹", "פסנתר"],
   ["bass", "🎸", "בס"],
   ["drums", "🥁", "תופים"],
+  ["horns", "🎷", "נשיפה"],
 ];
 
 export function MixerSheet({ mix, onChange, onClose }: { mix: Mix; onChange: (m: Partial<Mix>) => void; onClose: () => void }) {
   return (
     <Sheet title="🎚️ עוצמות הלהקה" onClose={onClose}>
-      <div className="space-y-5 px-5 pb-8 pt-2">
+      <div className="space-y-5 pt-2">
         {MIX_ROWS.map(([k, icon, label]) => (
           <div key={k} className="flex items-center gap-3">
             <button

@@ -162,6 +162,44 @@ create index if not exists practice_section on public.practice_sessions (section
 alter table public.practice_sessions enable row level security;
 alter table public.users add column if not exists goal_minutes int not null default 15 check (goal_minutes between 5 and 240);
 
+-- Phase 7: improvisation and singing. Her vocal range (MIDI notes) and her key, tempo and feel for each tune.
+create table if not exists public.jam_profiles (
+  user_id uuid primary key references public.users(id) on delete cascade,
+  vocal_low int check (vocal_low between 24 and 96),
+  vocal_high int check (vocal_high between 24 and 96),
+  tunes jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.jam_profiles enable row level security;
+
+-- Her recordings over the band: one stereo file each (the band on the left, her voice on the right) in the
+-- private 'takes' bucket. offset_ms lines her voice up with the band (phone and headphone delay).
+create table if not exists public.jam_takes (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  tune_id text not null,
+  title text not null,
+  key text,
+  tempo int,
+  feel text,
+  seconds real not null default 0,
+  offset_ms int not null default 0 check (offset_ms between -1000 and 1000),
+  band_level real not null default 1,
+  voice_level real not null default 1,
+  mime text not null,
+  path text not null,
+  size int not null default 0,
+  stereo boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists jam_takes_owner on public.jam_takes (owner_id, created_at desc);
+create index if not exists jam_takes_tune on public.jam_takes (owner_id, tune_id, created_at desc);
+alter table public.jam_takes enable row level security;
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('takes', 'takes', false, 10485760)
+on conflict (id) do nothing;
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;
