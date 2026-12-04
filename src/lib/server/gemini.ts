@@ -47,6 +47,10 @@ export async function generateJson<T>(opts: {
   timeoutMs?: number;
   /** Cap per model call (tests use a tiny one). */
   perCallMs?: number;
+  /** How much the model reasons first (reading sheet music benefits from more). */
+  thinking?: "LOW" | "MEDIUM" | "HIGH";
+  /** Models to try first (before the usual list). */
+  preferModels?: string[];
   fetchImpl?: typeof fetch;
 }): Promise<T> {
   const key = process.env.GEMINI_API_KEY;
@@ -58,14 +62,15 @@ export async function generateJson<T>(opts: {
   // "medium" thinking made pasted pages time out). Each later config drops a field in case a
   // model rejects it with 400.
   const configs = [
-    { responseMimeType: "application/json", responseJsonSchema: opts.schema, temperature: 0.2, thinkingConfig: { thinkingLevel: "LOW" } },
+    { responseMimeType: "application/json", responseJsonSchema: opts.schema, temperature: 0.2, thinkingConfig: { thinkingLevel: opts.thinking ?? "LOW" } },
     { responseMimeType: "application/json", responseJsonSchema: opts.schema, temperature: 0.2 },
     { responseMimeType: "application/json", temperature: 0.2 },
   ];
   const PER_CALL_MS = opts.perCallMs ?? 28_000;
 
   let lastError: GeminiError | null = null;
-  for (const model of models()) {
+  const prefer = (opts.preferModels ?? []).filter(Boolean);
+  for (const model of [...prefer, ...models().filter((m) => !prefer.includes(m))]) {
     for (let c = 0; c < configs.length; c++) {
       const left = deadline - Date.now();
       if (left < Math.min(3000, PER_CALL_MS)) throw lastError ?? new GeminiError("ה-AI לא ענה בזמן", "timeout");

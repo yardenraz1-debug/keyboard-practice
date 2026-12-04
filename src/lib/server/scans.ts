@@ -4,6 +4,7 @@
 import "server-only";
 import { db, must } from "./db";
 import { AppError } from "./http";
+import { aiEnabled } from "./gemini";
 import { saveScore } from "./scores";
 
 const BUCKET = "scans";
@@ -34,7 +35,9 @@ export interface ScanStatus {
 const githubScanner = () => !!process.env.GH_SCAN_TOKEN?.trim();
 /** A scanner on a home computer (scanner/worker.py) waits for scans; SCAN_WORKER=1 says one is set up. */
 const homeScanner = () => process.env.SCAN_WORKER?.trim() === "1";
-export const scannerConfigured = () => githubScanner() || homeScanner();
+export const scannerConfigured = () => githubScanner() || homeScanner() || aiEnabled();
+/** Which readers are set up: the homr scanner (GitHub Actions or a home computer) and/or AI. */
+export const scanEngines = () => ({ homr: githubScanner() || homeScanner(), ai: aiEnabled() });
 
 /** When the home computer's scanner last said it's on (it writes "scanner_seen" every minute). */
 export async function scannerLastSeen(): Promise<string | null> {
@@ -51,7 +54,7 @@ async function own(ownerId: string, id: string): Promise<ScanRow> {
 }
 
 export async function createScan(ownerId: string, input: { pages?: unknown; title?: unknown }): Promise<ScanStatus> {
-  if (!scannerConfigured()) throw new AppError("הסורק עוד לא מחובר (ראו scanner/SETUP.md)");
+  if (!scannerConfigured()) throw new AppError("קריאת תווים עוד לא מוגדרת (GEMINI_API_KEY, או הסורק: scanner/SETUP.md)");
   const pages = typeof input.pages === "number" ? Math.round(input.pages) : 0;
   if (pages < 1 || pages > 8) throw new AppError("אפשר 1 עד 8 עמודים");
   const title = typeof input.title === "string" ? input.title.replace(/\s+/g, " ").trim().slice(0, 120) || null : null;
@@ -94,6 +97,7 @@ async function dispatch(scanId: string) {
 export async function startScan(ownerId: string, id: string): Promise<ScanStatus> {
   const scan = await own(ownerId, id);
   if (scan.status !== "uploading") return view(scan);
+  if (!githubScanner() && !homeScanner()) throw new AppError("הסורק (homr) לא מחובר. אפשר לקרוא את התווים עם AI.");
   const { data: files } = await db().storage.from(BUCKET).list(`${ownerId}/${id}`);
   if (files && files.length < scan.pages) throw new AppError("לא כל העמודים הועלו");
   must(await db().from("scans").update({ status: "queued", updated_at: new Date().toISOString() }).eq("id", id));
@@ -122,6 +126,7 @@ export async function scanStatus(ownerId: string, id: string): Promise<ScanStatu
     scan = { ...scan, score_id: score.id };
   }
   // A job that never started or got stuck. A home scanner may be off for a while: a queued scan waits a day.
+  // (An AI reading moves on page by page, each in under 5 minutes.)
   const idle = Date.now() - new Date(scan.updated_at).getTime();
   const queueLimit = homeScanner() ? 24 * 60 * 60_000 : 15 * 60_000;
   if ((scan.status === "queued" && idle > queueLimit) || (scan.status === "running" && idle > 20 * 60_000)) {
