@@ -2,11 +2,14 @@
 
 // Edit a section: status (one tap), target tempo, name, notes, delete.
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ConfirmButton } from "./ConfirmButton";
+import { Spark } from "./practice/Stats";
 import { Sheet } from "./Sheet";
 import { btn, field } from "./ui";
 import { api, ApiError } from "@/lib/client/api";
+import { tempoHistory, type PracticeSession } from "@/lib/practiceStats";
 import { BPM_MAX, BPM_MIN, SECTION_LABEL, SECTION_STATUSES, SECTION_STYLE, parseBpm, type PieceWithSections, type Section, type SectionStatus } from "@/lib/practice";
 
 export function SectionSheet({ section, onChange, onClose }: { section: Section; onChange: (p: PieceWithSections) => void; onClose: () => void }) {
@@ -16,6 +19,14 @@ export function SectionSheet({ section, onChange, onClose }: { section: Section;
   const [status, setStatus] = useState<SectionStatus>(section.status);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tempos, setTempos] = useState<{ at: string; bpm: number }[]>([]);
+
+  // Her tempo over time on this section (from the practice timer).
+  useEffect(() => {
+    api<{ sessions: PracticeSession[] }>(`/api/practice?sectionId=${section.id}`)
+      .then((r) => setTempos(tempoHistory(r.sessions, section.id)))
+      .catch(() => {});
+  }, [section.id]);
 
   async function patch(body: Record<string, unknown>, close = false) {
     setBusy(true);
@@ -58,6 +69,17 @@ export function SectionSheet({ section, onChange, onClose }: { section: Section;
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-2 rounded-2xl bg-accent-soft p-3">
+          <div className="text-[15px]">
+            {section.current_bpm ? `🥁 הגעת ל-${section.current_bpm} BPM` : "🥁 עוד אין טמפו שמור מהמטרונום"}
+            {section.target_bpm ? ` · 🎯 יעד ${section.target_bpm}` : ""}
+          </div>
+          {tempos.length >= 2 && <Spark values={tempos.map((x) => x.bpm)} goal={section.target_bpm} />}
+          <Link href={`/practice?section=${section.id}`} className={btn.primary + " w-full py-3"}>
+            ⏱️ לתרגל את הקטע עכשיו
+          </Link>
         </div>
 
         <div className="space-y-2">

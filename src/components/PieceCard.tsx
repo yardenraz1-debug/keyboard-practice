@@ -23,9 +23,9 @@ export function StatusBar({ counts, total }: { counts: Record<SectionStatus, num
   );
 }
 
-export function PieceCard({ piece }: { piece: PieceSummary }) {
+export function PieceCard({ piece, extra }: { piece: PieceSummary; extra?: Omit<React.ComponentProps<"a">, "href" | "className"> }) {
   return (
-    <Link href={`/p/${piece.id}`} className="block space-y-2 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+    <Link href={`/p/${piece.id}`} {...extra} data-press className="block space-y-2 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
       <div className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-lg font-semibold">{piece.title}</div>

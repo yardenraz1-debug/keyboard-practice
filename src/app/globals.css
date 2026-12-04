@@ -34,13 +34,20 @@ body {
 /* Buttons belong to the app: no long-press menu or accidental text selection on them. */
 a,
 img,
-button {
+button,
+[data-press] {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
 img {
   -webkit-user-drag: none;
+}
+
+/* A list item being long-pressed shrinks a little, like a phone app. */
+[data-press]:active {
+  transform: scale(0.985);
+  transition: transform 0.15s;
 }
 
 /* iPhone home-screen app: keep content clear of the notch and the home bar. */

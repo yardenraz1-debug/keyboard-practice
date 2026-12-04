@@ -33,3 +33,10 @@ export async function playChord(midis: number[], mode: "together" | "arpeggio" =
   const all = t + notes.length * step + 0.1;
   notes.forEach((m, i) => p.play(m, all + i * 0.015, 1.6, 0.55));
 }
+
+/** Notes one after another (a scale), `step` seconds apart. */
+export async function playSequence(midis: number[], step = 0.32) {
+  const p = await ready();
+  const t = p.ctx.currentTime + 0.03;
+  midis.forEach((m, i) => p.play(m, t + i * step, step * 1.4, 0.65));
+}

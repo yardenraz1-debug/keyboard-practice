@@ -13,6 +13,7 @@ import { api, ApiError } from "@/lib/client/api";
 import { loadPref, savePref } from "@/lib/client/prefs";
 import { SongPlayer } from "@/lib/client/songPlayer";
 import { isChord } from "@/lib/chords";
+import { circlePos } from "@/lib/theory";
 import {
   ALL_KEYS,
   FUNC_HE,
@@ -275,6 +276,16 @@ export default function ProgressionPage() {
             </option>
           ))}
         </select>
+        <button
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xl"
+          aria-label="הסולם במעגל הקווינטות"
+          onClick={() => {
+            savePref("tools.circle", { pos: circlePos(key.tonic, key.minor), minor: key.minor, flats: false });
+            router.push("/tools/circle");
+          }}
+        >
+          🎡
+        </button>
       </section>
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>}

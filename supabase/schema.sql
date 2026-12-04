@@ -141,6 +141,27 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('scans', 'scans', false, 5242880)
 on conflict (id) do nothing;
 
+-- Phase 6: practice sessions (the practice timer) and each person's daily goal.
+-- A session may be about a section, a whole piece or a song; title keeps its name if those are deleted.
+-- bpm: the metronome tempo she reached (also saved on the section as current_bpm). note: "next time" note.
+create table if not exists public.practice_sessions (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  started_at timestamptz not null,
+  seconds int not null check (seconds between 1 and 43200),
+  piece_id uuid references public.pieces(id) on delete set null,
+  section_id uuid references public.sections(id) on delete set null,
+  song_id uuid references public.songs(id) on delete set null,
+  title text,
+  bpm int check (bpm between 20 and 300),
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists practice_owner on public.practice_sessions (owner_id, started_at desc);
+create index if not exists practice_section on public.practice_sessions (section_id, started_at desc);
+alter table public.practice_sessions enable row level security;
+alter table public.users add column if not exists goal_minutes int not null default 15 check (goal_minutes between 5 and 240);
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;

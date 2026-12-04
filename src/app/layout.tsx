@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Rubik } from "next/font/google";
 import "./globals.css";
+import { NoBrowserMenu } from "@/components/NoBrowserMenu";
 import { OfflineSupport } from "@/components/OfflineSupport";
+import { PracticeBar } from "@/components/PracticeBar";
 
 // Hebrew font, self-hosted by Next.js at build time (works offline later).
 const rubik = Rubik({
@@ -28,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="he" dir="rtl" className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <OfflineSupport />
+        <NoBrowserMenu />
+        <PracticeBar />
         {children}
       </body>
     </html>

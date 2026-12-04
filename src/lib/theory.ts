@@ -441,3 +441,47 @@ export function fingeringText(v: Voicing, hand: Hand): string {
     .map((n) => n.finger)
     .join("-");
 }
+
+// ---------- circle of fifths ----------
+
+const CIRCLE_MAJOR = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"];
+const CIRCLE_MINOR = ["A", "E", "B", "F#", "C#", "G#", "D#", "Bb", "F", "C", "G", "D"];
+export const SHARP_ORDER = ["F#", "C#", "G#", "D#", "A#", "E#", "B#"];
+export const FLAT_ORDER = ["Bb", "Eb", "Ab", "Db", "Gb", "Cb", "Fb"];
+
+/** A place on the circle of fifths (0 = C at the top, clockwise up a fifth). At 6, flats = Gb / Ebm instead of F# / D#m. */
+export function circleKey(pos: number, flats = false): { pos: number; major: string; minor: string; majorPc: number; minorPc: number } {
+  const p = ((pos % 12) + 12) % 12;
+  const major = p === 6 && flats ? "Gb" : CIRCLE_MAJOR[p];
+  const minor = p === 6 && flats ? "Eb" : CIRCLE_MINOR[p];
+  return { pos: p, major, minor, majorPc: (p * 7) % 12, minorPc: (p * 7 + 9) % 12 };
+}
+
+/** Where a key sits on the circle: C major and A minor -> 0, G major and E minor -> 1. */
+export function circlePos(tonicPc: number, minor: boolean): number {
+  const majorPc = minor ? (tonicPc + 3) % 12 : tonicPc;
+  return (majorPc * 7) % 12;
+}
+
+/** Sharps or flats in the key signature of a place on the circle. */
+export function keySignature(pos: number, flats = false): { count: number; kind: "sharp" | "flat" | "none"; notes: string[] } {
+  const p = ((pos % 12) + 12) % 12;
+  if (p === 0) return { count: 0, kind: "none", notes: [] };
+  if (p < 6 || (p === 6 && !flats)) return { count: p, kind: "sharp", notes: SHARP_ORDER.slice(0, p) };
+  return { count: 12 - p, kind: "flat", notes: FLAT_ORDER.slice(0, 12 - p) };
+}
+
+/** The notes of a major or natural minor scale, spelled from the tonic: ("F#", major) -> F# G# A# B C# D# E#. */
+export function scaleNotes(tonic: string, minor: boolean): string[] {
+  const steps = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  return steps.map((semis, i) => spell(tonic, i + 1, semis));
+}
+
+/** The seven chords of a key, with roman numerals. */
+export function scaleChords(tonic: string, minor: boolean): { chord: string; roman: string; func: "T" | "S" | "D" }[] {
+  const notes = scaleNotes(tonic, minor);
+  const q = minor ? ["m", "dim", "", "m", "m", "", ""] : ["", "m", "m", "", "", "m", "dim"];
+  const roman = minor ? ["i", "ii°", "III", "iv", "v", "VI", "VII"] : ["I", "ii", "iii", "IV", "V", "vi", "vii°"];
+  const func: ("T" | "S" | "D")[] = minor ? ["T", "S", "T", "S", "D", "S", "D"] : ["T", "S", "T", "S", "D", "T", "D"];
+  return notes.map((n, i) => ({ chord: n + q[i], roman: roman[i], func: func[i] }));
+}

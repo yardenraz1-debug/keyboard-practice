@@ -2,6 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   almostChords,
+  circleKey,
+  circlePos,
+  keySignature,
+  scaleChords,
+  scaleNotes,
   chordNotes,
   chordType,
   degreeName,
@@ -157,4 +162,31 @@ test("jazz chord types: spelling, naming and playable shapes", () => {
   const add9 = voicings("C", chordType("add9")!).find((v) => v.hands === "right")!;
   assert.deepEqual(add9.notes.map((n) => n.name), ["C", "D", "E", "G"]);
   assert.equal(add9.label, "מצב יסודי");
+});
+
+test("circle of fifths", () => {
+  assert.equal(circleKey(1).major, "G");
+  assert.equal(circleKey(1).minor, "E");
+  assert.equal(circleKey(11).major, "F");
+  assert.equal(circleKey(6, true).major, "Gb");
+  assert.equal(circlePos(7, false), 1); // G
+  assert.equal(circlePos(4, true), 1); // E minor
+  assert.equal(circlePos(5, false), 11); // F
+  assert.equal(circlePos(2, true), 11); // D minor
+  assert.deepEqual(keySignature(2), { count: 2, kind: "sharp", notes: ["F#", "C#"] });
+  assert.deepEqual(keySignature(10), { count: 2, kind: "flat", notes: ["Bb", "Eb"] });
+  assert.equal(keySignature(6, true).count, 6);
+  assert.equal(keySignature(0).kind, "none");
+  assert.deepEqual(scaleNotes("F#", false), ["F#", "G#", "A#", "B", "C#", "D#", "E#"]);
+  assert.deepEqual(scaleNotes("D", true), ["D", "E", "F", "G", "A", "Bb", "C"]);
+  assert.deepEqual(scaleChords("G", false).map((c) => c.chord), ["G", "Am", "Bm", "C", "D", "Em", "F#dim"]);
+  assert.deepEqual(scaleChords("A", true).map((c) => c.chord), ["Am", "Bdim", "C", "Dm", "Em", "F", "G"]);
+  // The key signature matches the scale: every sharp of D major is in its scale.
+  for (let p = 0; p < 12; p++) {
+    const k = circleKey(p);
+    const sig = keySignature(p);
+    const notes = scaleNotes(k.major, false);
+    for (const n of sig.notes) assert.ok(notes.includes(n), `${k.major}: ${n}`);
+    assert.equal(notes.filter((n) => n.length > 1).length, sig.count, k.major);
+  }
 });

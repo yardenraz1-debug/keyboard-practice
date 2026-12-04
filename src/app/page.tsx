@@ -1,15 +1,18 @@
 "use client";
 
-// Home: greeting, (soon) the practice button, and her pieces.
+// Home: greeting, practice (today, streak, an idea), her pieces and songs, and the tools.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ActionSheet } from "@/components/ActionSheet";
 import { InstallCard } from "@/components/InstallCard";
 import { PieceCard } from "@/components/PieceCard";
+import { TodayCard } from "@/components/practice/TodayCard";
 import { UploadScoreButton } from "@/components/score/UploadScoreButton";
 import { useRouter } from "next/navigation";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { useLongPress } from "@/lib/client/longPress";
 import { useMe } from "@/lib/client/useMe";
 import { PIECE_LABEL, type PieceStatus, type PieceSummary } from "@/lib/practice";
 
@@ -22,10 +25,6 @@ function greeting(): string {
   return "לילה טוב";
 }
 
-const COMING = [
-  { icon: "⏱️", title: "טיימר תרגול", text: "התחלה בלחיצה אחת, ופתק קצר לפעם הבאה", phase: 6 },
-  { icon: "🥁", title: "מטרונום", text: "זוכר את הטמפו של כל קטע ומראה את ההתקדמות", phase: 6 },
-];
 
 interface SongItem {
   id: string;
@@ -35,7 +34,10 @@ interface SongItem {
 }
 
 function SongsList() {
+  const router = useRouter();
   const [songs, setSongs] = useState<SongItem[] | null>(null);
+  const [menu, setMenu] = useState<SongItem | null>(null);
+  const press = useLongPress<SongItem>((s) => setMenu(s));
   useEffect(() => {
     api<{ songs: SongItem[] }>("/api/songs")
       .then((r) => setSongs(r.songs))
@@ -56,8 +58,17 @@ function SongsList() {
           <div className="text-sm">מ-Tab4u, Ultimate Guitar או כל אתר אקורדים, בעברית ובאנגלית</div>
         </Link>
       )}
-      {songs?.map((s) => (
-        <Link key={s.id} href={`/song/${s.id}`} className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+      {songs?.map((s) => {
+        const lp = press(s);
+        return (
+        <Link
+          key={s.id}
+          href={`/song/${s.id}`}
+          {...lp.props}
+          onClick={(e) => lp.wasLong() && e.preventDefault()}
+          data-press
+          className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft"
+        >
           <span className="text-2xl">🎤</span>
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{s.title}</div>
@@ -67,7 +78,39 @@ function SongsList() {
             </div>
           </div>
         </Link>
-      ))}
+        );
+      })}
+      {songs && songs.length > 0 && <p className="text-center text-xs text-muted">לחיצה ארוכה על שיר או יצירה: מחיקה, שינוי שם ועוד</p>}
+      {menu && (
+        <ActionSheet
+          title={menu.title}
+          subtitle={menu.artist}
+          onClose={() => setMenu(null)}
+          actions={[
+            { icon: "📖", label: "פתיחה", onSelect: () => router.push(`/song/${menu.id}`) },
+            { icon: "⏱️", label: "לתרגל את השיר", onSelect: () => router.push(`/practice?song=${menu.id}`) },
+            {
+              icon: "🗑",
+              label: "מחיקה",
+              danger: `למחוק את השיר "${menu.title}"?`,
+              onSelect: async () => {
+                await api(`/api/songs/${menu.id}`, { method: "DELETE" });
+                setSongs((list) => list?.filter((x) => x.id !== menu.id) ?? null);
+              },
+            },
+          ]}
+          rename={{
+            fields: [
+              { key: "title", label: "שם השיר", value: menu.title, required: true },
+              { key: "artist", label: "אמן", value: menu.artist ?? "" },
+            ],
+            onSave: async (v) => {
+              await api(`/api/songs/${menu.id}`, { method: "PATCH", body: { title: v.title, artist: v.artist } });
+              setSongs((list) => list?.map((x) => (x.id === menu.id ? { ...x, title: v.title.trim(), artist: v.artist.trim() || null } : x)) ?? null);
+            },
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -77,6 +120,13 @@ function PiecesList() {
   const [pieces, setPieces] = useState<PieceSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [menu, setMenu] = useState<PieceSummary | null>(null);
+  const press = useLongPress<PieceSummary>((p) => setMenu(p));
+  const patchPiece = async (id: string, body: Record<string, unknown>) => {
+    await api(`/api/pieces/${id}`, { method: "PATCH", body });
+    const r = await api<{ pieces: PieceSummary[] }>("/api/pieces");
+    setPieces(r.pieces);
+  };
   useEffect(() => {
     api<{ pieces: PieceSummary[] }>("/api/pieces")
       .then((r) => setPieces(r.pieces))
@@ -126,9 +176,10 @@ function PiecesList() {
             {(g !== "learning" || groups.some((x) => x !== "learning" && pieces.some((p) => p.status === x))) && (
               <h3 className="pt-1 text-sm font-semibold text-muted">{PIECE_LABEL[g]}</h3>
             )}
-            {list.map((p) => (
-              <PieceCard key={p.id} piece={p} />
-            ))}
+            {list.map((p) => {
+              const lp = press(p);
+              return <PieceCard key={p.id} piece={p} extra={{ ...lp.props, onClick: (e) => lp.wasLong() && e.preventDefault() }} />;
+            })}
           </div>
         );
       })}
@@ -136,6 +187,36 @@ function PiecesList() {
         <button className="w-full py-2 text-sm text-muted" onClick={() => setShowArchived((v) => !v)}>
           {showArchived ? "הסתרת הארכיון" : `בארכיון (${archived})`}
         </button>
+      )}
+      {menu && (
+        <ActionSheet
+          title={menu.title}
+          subtitle={menu.composer}
+          onClose={() => setMenu(null)}
+          actions={[
+            { icon: "📖", label: "פתיחה", onSelect: () => router.push(`/p/${menu.id}`) },
+            { icon: "⏱️", label: "לתרגל את היצירה", onSelect: () => router.push(`/practice?piece=${menu.id}`) },
+            menu.status !== "learning" && { icon: "📚", label: "להחזיר ללמידה", onSelect: () => patchPiece(menu.id, { status: "learning" }) },
+            menu.status !== "repertoire" && { icon: "⭐", label: "לרפרטואר (למדתי, לשמור על זה)", onSelect: () => patchPiece(menu.id, { status: "repertoire" }) },
+            menu.status !== "archived" && { icon: "📦", label: "לארכיון", onSelect: () => patchPiece(menu.id, { status: "archived" }) },
+            {
+              icon: "🗑",
+              label: "מחיקה",
+              danger: `למחוק את "${menu.title}" עם כל הקטעים שלה?`,
+              onSelect: async () => {
+                await api(`/api/pieces/${menu.id}`, { method: "DELETE" });
+                setPieces((list) => list?.filter((x) => x.id !== menu.id) ?? null);
+              },
+            },
+          ]}
+          rename={{
+            fields: [
+              { key: "title", label: "שם היצירה", value: menu.title, required: true },
+              { key: "composer", label: "מלחין", value: menu.composer ?? "" },
+            ],
+            onSave: (v) => patchPiece(menu.id, { title: v.title, composer: v.composer }),
+          }}
+        />
       )}
     </section>
   );
@@ -161,11 +242,7 @@ export default function Home() {
         </h1>
       </section>
 
-      <button disabled className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-8 text-white opacity-60 shadow-sm">
-        <span className="text-4xl">▶</span>
-        <span className="text-xl font-semibold">התחלת תרגול</span>
-        <span className="text-sm opacity-90">בקרוב (שלב 6)</span>
-      </button>
+      <TodayCard />
 
       <PiecesList />
 
@@ -182,30 +259,23 @@ export default function Home() {
           <Link href="/tools/progression" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🔀</div>
             <div className="mt-1 font-semibold">מהלך אקורדים</div>
-            <div className="text-sm text-muted">מה לנגן אחרי: להגביר מתח, לשמור עליו או להרפות</div>
+            <div className="text-sm text-muted">מה לנגן אחרי, ב-7 סגנונות, ומהלכים מפורסמים</div>
+          </Link>
+          <Link href="/tools/circle" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <div className="text-3xl">🎡</div>
+            <div className="mt-1 font-semibold">מעגל הקווינטות</div>
+            <div className="text-sm text-muted">סימני מפתח, סולמות קרובים והאקורדים של כל סולם</div>
+          </Link>
+          <Link href="/tools/metronome" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <div className="text-3xl">🥁</div>
+            <div className="mt-1 font-semibold">מטרונום</div>
+            <div className="text-sm text-muted">טאפ, חלוקות והגברה הדרגתית עד הטמפו</div>
           </Link>
         </div>
       </section>
 
       <InstallCard compact />
 
-      <section className="space-y-2">
-        <h2 className="font-semibold text-muted">מה מגיע בשלבים הבאים</h2>
-        <ul className="space-y-2">
-          {COMING.map((c) => (
-            <li key={c.title} className="flex items-start gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
-              <span className="text-2xl">{c.icon}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{c.title}</span>
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">שלב {c.phase}</span>
-                </div>
-                <p className="text-[15px] text-muted">{c.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
     </main>
   );
 }

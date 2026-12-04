@@ -13,8 +13,9 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | 3 | Live notes player: sheet music with the current note lit, piano sound, speed, bar loops, one-hand practice, falling notes; opens MusicXML / MIDI / MEI / Humdrum / ABC | Done |
 | 4 | Free score library: search in Hebrew or English, opens in the player, auto sections | Done |
 | 5 | Songs: chords over lyrics from any chord site (link, share or paste), transpose, simple chords, chord shapes, play-along, auto-scroll | Done |
-| 6 | Practice timer and metronome, linked to the player | |
-| + | Chord tools: name the chord under the pressed keys, every way to play a chord with fingering, next-chord helper with 7 styles, famous progressions and substitutions | Done |
+| 6 | Practice timer and metronome: one tap, runs on every screen, tempo per section, daily goal, streak, history, ideas for today | Done |
+| + | Chord tools: name the chord under the pressed keys, every way to play a chord with fingering, next-chord helper with 7 styles, famous progressions and substitutions, circle of fifths | Done |
+| + | Long press on songs, pieces, sections, score files and practice sessions: a menu like a phone app (open, practice, rename, status, move, delete) | Done |
 
 ## Setup
 
@@ -44,7 +45,24 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | `POST /api/scans/[id]/start` | Start the GitHub Actions job |
 | `GET /api/scans/[id]` | Progress; when done, the new score's id |
 
+## Practice timer and metronome (phase 6)
+
+- **Home**: the big "▶ התחלת תרגול" button (while a session runs it shows the running time), today's minutes in a ring against the daily goal, 🔥 days in a row, the last 7 days, the note from last time, and one idea for today.
+- **`/practice`**: "▶ התחלה" starts the timer at once (free practice); pick what is being practiced before or during (a section, a whole piece, a song). 💡 ideas for today (`ideasForToday` in `src/lib/practiceStats.ts`): sections still being learned that waited longest (almost-done first, at most two per piece), and a repertoire piece not played for 3+ days. Deep links `/practice?section=` / `?piece=` / `?song=` start practicing that (from the long-press menus, the section sheet and home).
+- While practicing: pause/continue, today's progress against the goal, "🎼 לתווים" / "🎤 לשיר" opens the music while the **timer keeps running**: it is kept on the phone (`src/lib/client/practiceTimer.ts`, survives switching apps and reloading) and shown on every screen by `PracticeBar` (top on the player and song screens, bottom elsewhere) with ⏸.
+- **Finish**: minutes (can be corrected if she forgot to stop), for a section the tempo reached (saved as the section's current tempo) and its status, and a 📝 note for next time. Saved in `practice_sessions`.
+- **Metronome** (`src/lib/client/metronome.ts`, `src/components/MetronomePanel.tsx`, also on its own at `/tools/metronome`): clicks scheduled ahead on Web Audio, accented first beat, 2-6 beats per bar, subdivisions (♩ ♫ triplets ♬), tap tempo, tempo words (Andante...), 🎯 jump to the section's target, and 🚀 a speed trainer (+N BPM every M bars up to a goal). One metronome for the app: it keeps ticking on other screens until stopped (🥁 pill). Starting a section sets it to the section's current tempo (or 75% of the target).
+- **`/practice/history`**: daily goal (10-60 minutes), this week / streak / days practiced in 30, two weeks of bars, 🥁 tempo progress per section (first → last / target, with a small chart), and every session by day (long press to delete). The section sheet shows the section's tempo chart and "⏱️ לתרגל את הקטע עכשיו".
+- Tables: `practice_sessions` and `users.goal_minutes` (re-run `supabase/schema.sql`). API: `GET/POST /api/practice`, `DELETE /api/practice/[id]`, `PATCH /api/practice/goal`. Stats logic unit-tested in `tests/practiceStats.test.ts`.
+
+## Long press
+
+- Like a phone app (`src/lib/client/longPress.ts` and `src/components/ActionSheet.tsx`, from Recipe Book): hold a song, a piece, a section, a score file or a practice session for half a second to get its menu: open, practice, rename, move a piece to learning / repertoire / archive, a section's status in one tap, move a section up or down, delete (asks once more). A short tap still opens it. The browser's own long-press menu is turned off outside text fields (`NoBrowserMenu`).
+
 ## Chord tools ("כלים" on the home screen)
+
+- **🎡 מעגל הקווינטות** (`/tools/circle`): tap a major key (outer ring) or minor key (inner ring): key signature (which ♯/♭, in order, with solfège), the relative key, the two neighbours, the seven chords of the key (coloured on the circle: they sit together) with sound, the scale on the keyboard (▶ plays it), and how to read the circle. Opens the progression helper in that key; the helper's 🎡 button opens the circle on its key. Logic: `circleKey`, `keySignature`, `scaleNotes`, `scaleChords` in `src/lib/theory.ts` (tested).
+
 
 - **🎼 אקורדים** (`/tools/chords`), two tabs:
   - **🔍 זיהוי אקורד**: a 2-octave keyboard (3 on a wide screen, ◀ / ▶ moves an octave); tap keys to press or release them, each plays its note. It names the chord and lists every other name the same keys can have, by the bass (C E G A = C6, or Am7/C), with the inversion (מצב יסודי / היפוך ראשון / שני / שלישי), chords without their fifth and slash chords (C/D). For the chosen name: each note's role (שורש, טרצה קטנה, קווינטה מוקטנת...), its distance from the bass and the interval between neighbouring notes, in Hebrew. Nothing recognized: "add A to get Am7". The pressed keys are kept on the phone.

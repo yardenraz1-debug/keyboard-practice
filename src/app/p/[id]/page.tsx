@@ -4,6 +4,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ActionSheet } from "@/components/ActionSheet";
 import { AddSectionsSheet } from "@/components/AddSectionsSheet";
 import { StatusBar } from "@/components/PieceCard";
 import { PieceSheet } from "@/components/PieceSheet";
@@ -11,7 +12,8 @@ import { PieceScores } from "@/components/score/PieceScores";
 import { SectionSheet } from "@/components/SectionSheet";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
-import { PIECE_LABEL, SECTION_LABEL, SECTION_STATUSES, SECTION_STYLE, emptyCounts, type PieceWithSections } from "@/lib/practice";
+import { useLongPress } from "@/lib/client/longPress";
+import { PIECE_LABEL, SECTION_LABEL, SECTION_STATUSES, SECTION_STYLE, emptyCounts, type PieceWithSections, type Section } from "@/lib/practice";
 
 export default function PiecePage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +24,8 @@ export default function PiecePage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [menu, setMenu] = useState<Section | null>(null);
+  const press = useLongPress<Section>((s) => !ordering && setMenu(s));
 
   useEffect(() => {
     api<{ piece: PieceWithSections }>(`/api/pieces/${id}`)
@@ -105,19 +109,21 @@ export default function PiecePage() {
         )}
 
         <ul className="space-y-2">
-          {piece.sections.map((s, i) => (
+          {piece.sections.map((s, i) => {
+            const lp = press(s);
+            return (
             <li key={s.id} className="flex items-center gap-2">
               <button
-                onClick={() => !ordering && setOpenSection(s.id)}
+                {...lp.props}
+                data-press
+                onClick={() => !lp.wasLong() && !ordering && setOpenSection(s.id)}
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-card px-4 py-3.5 text-start ring-1 ring-line active:bg-accent-soft"
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{s.name}</div>
-                  {(s.target_bpm || s.notes) && (
+                  {(s.target_bpm || s.current_bpm || s.notes) && (
                     <div className="truncate text-sm text-muted">
-                      {s.target_bpm ? `🎯 ${s.target_bpm} BPM` : ""}
-                      {s.target_bpm && s.notes ? " · " : ""}
-                      {s.notes ?? ""}
+                      {[s.current_bpm && s.target_bpm ? `🥁 ${s.current_bpm}/${s.target_bpm} BPM` : s.target_bpm ? `🎯 ${s.target_bpm} BPM` : s.current_bpm ? `🥁 ${s.current_bpm} BPM` : "", s.notes ?? ""].filter(Boolean).join(" · ")}
                     </div>
                   )}
                 </div>
@@ -139,8 +145,10 @@ export default function PiecePage() {
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
+        {piece.sections.length > 0 && !ordering && <p className="text-center text-xs text-muted">לחיצה ארוכה על קטע: מצב, תרגול, סידור ומחיקה</p>}
 
         {!ordering && (
           <button className={btn.ghost + " w-full"} onClick={() => setAdding(true)}>
@@ -149,6 +157,51 @@ export default function PiecePage() {
         )}
       </section>
 
+      {menu && (
+        <ActionSheet
+          title={menu.name}
+          subtitle={piece.title}
+          onClose={() => setMenu(null)}
+          actions={[
+            { icon: "⏱️", label: "לתרגל את הקטע (טיימר + מטרונום)", onSelect: () => router.push(`/practice?section=${menu.id}`) },
+            { icon: "📝", label: "עריכה: טמפו, שם והערות", onSelect: () => setOpenSection(menu.id) },
+            piece.sections[0]?.id !== menu.id && { icon: "⬆️", label: "להזיז למעלה", onSelect: () => move(piece.sections.findIndex((x) => x.id === menu.id), -1) },
+            piece.sections[piece.sections.length - 1]?.id !== menu.id && { icon: "⬇️", label: "להזיז למטה", onSelect: () => move(piece.sections.findIndex((x) => x.id === menu.id), 1) },
+            {
+              icon: "🗑",
+              label: "מחיקה",
+              danger: `למחוק את "${menu.name}"?`,
+              onSelect: async () => {
+                const r = await api<{ piece: PieceWithSections }>(`/api/sections/${menu.id}`, { method: "DELETE" });
+                setPiece(r.piece);
+              },
+            },
+          ]}
+          rename={{
+            fields: [{ key: "name", label: "שם הקטע", value: menu.name, required: true }],
+            onSave: async (v) => {
+              const r = await api<{ piece: PieceWithSections }>(`/api/sections/${menu.id}`, { method: "PATCH", body: { name: v.name } });
+              setPiece(r.piece);
+            },
+          }}
+        >
+          <div className="grid grid-cols-4 gap-1.5 pb-1">
+            {SECTION_STATUSES.map((st) => (
+              <button
+                key={st}
+                onClick={async () => {
+                  setMenu({ ...menu, status: st });
+                  const r = await api<{ piece: PieceWithSections }>(`/api/sections/${menu.id}`, { method: "PATCH", body: { status: st } });
+                  setPiece(r.piece);
+                }}
+                className={`rounded-xl py-2.5 text-[14px] font-medium ${SECTION_STYLE[st]} ${menu.status === st ? "ring-2 ring-accent" : "opacity-70"}`}
+              >
+                {SECTION_LABEL[st]}
+              </button>
+            ))}
+          </div>
+        </ActionSheet>
+      )}
       {section && <SectionSheet key={section.id} section={section} onChange={setPiece} onClose={() => setOpenSection(null)} />}
       {editing && <PieceSheet piece={piece} onChange={setPiece} onDeleted={() => router.replace("/")} onClose={() => setEditing(false)} />}
       {adding && <AddSectionsSheet piece={piece} onChange={setPiece} onClose={() => setAdding(false)} />}
