@@ -94,17 +94,32 @@ function validPage(x: unknown): OmrPage {
   return p;
 }
 
+// Free models to try in turn for reading music (each has its own free quota); GEMINI_SCAN_MODEL goes first.
+const SCAN_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
+
+/** A passing problem (the AI busy or out of quota for now): the phone may try the same page again. */
+export class RetryLater extends Error {
+  constructor(
+    message: string,
+    public detail: string,
+  ) {
+    super(message);
+  }
+}
+
 /** Read one page photo into measures and notes. */
 export async function readPageWithAi(image: Buffer, mimeType: string): Promise<OmrPage> {
-  const prefer = process.env.GEMINI_SCAN_MODEL?.split(",").map((m) => m.trim()) ?? [];
+  const own = process.env.GEMINI_SCAN_MODEL?.split(",").map((m) => m.trim()).filter(Boolean) ?? [];
+  const prefer = [...own, ...SCAN_MODELS.filter((m) => !own.includes(m))];
   const page = await generateJson<OmrPage>({
     system: SYSTEM,
     parts: [{ inlineData: { mimeType, data: image.toString("base64") } }, { text: "Transcribe this page of sheet music." }],
     schema: SCHEMA,
     thinking: "MEDIUM",
     preferModels: prefer,
+    maxOutputTokens: 65536,
     timeoutMs: 270_000,
-    perCallMs: 170_000,
+    perCallMs: 150_000,
   });
   return validPage(page);
 }
@@ -130,8 +145,13 @@ const marker = (row: Row) => `${row.owner_id}/${row.id}/ai.txt`;
 export async function readNextPage(ownerId: string, id: string): Promise<void> {
   if (!aiEnabled()) throw new AppError("קריאת תווים עם AI לא מוגדרת (חסר GEMINI_API_KEY)");
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new AppError("הסריקה לא נמצאה", 404);
-  let row = must(await db().from("scans").select("id, owner_id, title, pages, status, page").eq("id", id).eq("owner_id", ownerId).maybeSingle()) as Row | null;
+  let row = must(await db().from("scans").select("id, owner_id, title, pages, status, page, error").eq("id", id).eq("owner_id", ownerId).maybeSingle()) as (Row & { error: string | null }) | null;
   if (!row) throw new AppError("הסריקה לא נמצאה", 404);
+  // GitHub never ran the homr job: the photos are still here, read them with AI instead.
+  if (row.status === "error" && /^GitHub לא הפעיל/.test(row.error ?? "")) {
+    must(await db().from("scans").update({ status: "queued", error: null, updated_at: new Date().toISOString() }).eq("id", id));
+    row = { ...row, status: "queued", error: null };
+  }
   if (row.status === "done" || row.status === "error") return;
   if (row.status === "uploading") {
     // The phone asks only after every page went up (a missing page shows when it is read).
@@ -161,9 +181,14 @@ export async function readNextPage(ownerId: string, id: string): Promise<void> {
       page = await readPageWithAi(bytes, png ? "image/png" : "image/jpeg");
     } catch (e) {
       const message = e instanceof AppError || e instanceof GeminiError ? e.message : "קריאת העמוד נכשלה";
-      // Out of quota or a timeout may pass: leave the scan as it is, the phone can try again.
-      if (e instanceof GeminiError && (e.code === "quota" || e.code === "timeout" || e.code === "http")) throw new AppError(`עמוד ${n}: ${message}`);
-      await db().from("scans").update({ status: "error", error: `עמוד ${n}: ${message}`, updated_at: new Date().toISOString() }).eq("id", id);
+      const detail = e instanceof GeminiError ? e.detail : e instanceof Error ? e.message.slice(0, 300) : "";
+      console.error(`scan ${id} page ${n}:`, message, detail);
+      // Out of quota, busy or slow may pass: the scan waits (with what happened noted), the phone tries again.
+      if (e instanceof GeminiError && (e.code === "quota" || e.code === "timeout" || e.code === "http")) {
+        await db().from("scans").update({ error: `retry: ${message} || ${detail}`.slice(0, 1000), updated_at: new Date().toISOString() }).eq("id", id);
+        throw new RetryLater(`עמוד ${n}: ${message}`, detail);
+      }
+      await db().from("scans").update({ status: "error", error: `עמוד ${n}: ${message} || ${detail}`.slice(0, 1000), updated_at: new Date().toISOString() }).eq("id", id);
       return;
     }
     const up = await db().storage.from(BUCKET).upload(`${ownerId}/${id}/page${n}.json`, Buffer.from(JSON.stringify(page)), { contentType: "application/json", upsert: true });

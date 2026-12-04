@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { codeSet, getSession } from "@/lib/server/auth";
 import { dbConfigured } from "@/lib/server/db";
 import { handle } from "@/lib/server/http";
-import { scanEngines, scannerConfigured, scannerLastSeen } from "@/lib/server/scans";
+import { homrBlockedAt, scanEngines, scannerConfigured, scannerLastSeen } from "@/lib/server/scans";
 
 export async function GET() {
   await connection(); // always answer per request, never a build-time copy
@@ -13,12 +13,14 @@ export async function GET() {
     if (!dbConfigured()) return Response.json({ configured: false, unlocked: false, user: null, ...services });
     const s = await getSession();
     const seen = await scannerLastSeen().catch(() => null);
+    const homrBlocked = !!(await homrBlockedAt().catch(() => null));
     return Response.json({
       configured: true,
       codeSet: await codeSet(),
       unlocked: !!s,
       user: s?.user ?? null,
       ...services,
+      scanEngines: { ...services.scanEngines, homrBlocked },
       // Home scanner: on now (seen in the last 3 minutes), off, or not used (null).
       scannerOnline: seen === null ? null : Date.now() - new Date(seen).getTime() < 3 * 60_000,
     });

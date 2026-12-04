@@ -9,11 +9,29 @@ export interface GeminiImage {
 }
 
 export class GeminiError extends Error {
+  /** What each model answered ("gemini-3.8-flash: 429 ..."), for finding out why it failed. */
+  detail = "";
   constructor(
     message: string,
     public code: "no-key" | "quota" | "blocked" | "bad-response" | "http" | "timeout",
   ) {
     super(message);
+  }
+}
+
+const withDetail = (e: GeminiError, trail: string[]) => {
+  e.detail = trail.join(" | ").slice(0, 900);
+  return e;
+};
+
+/** The start of an error answer from Google (its message says what is wrong). */
+async function errorText(res: Response): Promise<string> {
+  try {
+    const t = await res.text();
+    const m = t.match(/"message"\s*:\s*"([^"]{0,180})/);
+    return (m ? m[1] : t.slice(0, 180)).replace(/\s+/g, " ");
+  } catch {
+    return "";
   }
 }
 
@@ -51,6 +69,8 @@ export async function generateJson<T>(opts: {
   thinking?: "LOW" | "MEDIUM" | "HIGH";
   /** Models to try first (before the usual list). */
   preferModels?: string[];
+  /** Room for a long answer (a page of notes). */
+  maxOutputTokens?: number;
   fetchImpl?: typeof fetch;
 }): Promise<T> {
   const key = process.env.GEMINI_API_KEY;
@@ -65,15 +85,17 @@ export async function generateJson<T>(opts: {
     { responseMimeType: "application/json", responseJsonSchema: opts.schema, temperature: 0.2, thinkingConfig: { thinkingLevel: opts.thinking ?? "LOW" } },
     { responseMimeType: "application/json", responseJsonSchema: opts.schema, temperature: 0.2 },
     { responseMimeType: "application/json", temperature: 0.2 },
-  ];
+  ].map((c) => (opts.maxOutputTokens ? { ...c, maxOutputTokens: opts.maxOutputTokens } : c));
   const PER_CALL_MS = opts.perCallMs ?? 28_000;
 
   let lastError: GeminiError | null = null;
+  const trail: string[] = [];
   const prefer = (opts.preferModels ?? []).filter(Boolean);
   for (const model of [...prefer, ...models().filter((m) => !prefer.includes(m))]) {
+    let busyRetry = true;
     for (let c = 0; c < configs.length; c++) {
       const left = deadline - Date.now();
-      if (left < Math.min(3000, PER_CALL_MS)) throw lastError ?? new GeminiError("ה-AI לא ענה בזמן", "timeout");
+      if (left < Math.min(3000, PER_CALL_MS)) throw withDetail(lastError ?? new GeminiError("ה-AI לא ענה בזמן", "timeout"), trail);
       const ctrl = new AbortController();
       // One slow model must not use up the whole time: cap each call, keep time for a faster model.
       const timer = setTimeout(() => ctrl.abort(), Math.min(left, PER_CALL_MS));
@@ -98,13 +120,16 @@ export async function generateJson<T>(opts: {
         });
       } catch (e) {
         clearTimeout(timer);
-        lastError = new GeminiError((e as Error).name === "AbortError" ? "ה-AI לא ענה בזמן" : "אין חיבור ל-AI", "timeout");
+        const timedOut = (e as Error).name === "AbortError";
+        trail.push(`${model}: ${timedOut ? "timeout" : `fetch ${(e as Error).message}`.slice(0, 80)}`);
+        lastError = new GeminiError(timedOut ? "ה-AI לא ענה בזמן" : "אין חיבור ל-AI", "timeout");
         break;
       }
       clearTimeout(timer);
 
+      if (!res.ok) trail.push(`${model}#${c}: ${res.status} ${await errorText(res)}`);
       if (res.status === 429) {
-        lastError = new GeminiError("נגמרה המכסה היומית החינמית של ה-AI, אפשר לנסות שוב מחר", "quota");
+        lastError = new GeminiError("נגמרה המכסה החינמית של ה-AI לעכשיו. אפשר לנסות שוב בעוד דקה, או מחר", "quota");
         break; // next model has its own quota
       }
       if (res.status === 404) {
@@ -116,10 +141,17 @@ export async function generateJson<T>(opts: {
         continue; // retry this model with a simpler config
       }
       if (res.status === 401 || res.status === 403) {
-        throw new GeminiError("מפתח ה-AI לא תקין. צריך לבדוק את GEMINI_API_KEY ב-Vercel", "no-key");
+        throw withDetail(new GeminiError("מפתח ה-AI לא תקין. צריך לבדוק את GEMINI_API_KEY ב-Vercel", "no-key"), trail);
+      }
+      if ((res.status === 500 || res.status === 503 || res.status === 504) && busyRetry && deadline - Date.now() > 20_000) {
+        // Busy for a moment ("model overloaded"): once more with this model.
+        busyRetry = false;
+        await new Promise((r) => setTimeout(r, 3000));
+        c--;
+        continue;
       }
       if (!res.ok) {
-        lastError = new GeminiError(`שגיאת AI ${res.status}`, "http");
+        lastError = new GeminiError(res.status >= 500 ? "ה-AI עמוס כרגע" : `שגיאת AI ${res.status}`, "http");
         break;
       }
 
@@ -127,17 +159,18 @@ export async function generateJson<T>(opts: {
         candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
         promptFeedback?: { blockReason?: string };
       };
-      if (data.promptFeedback?.blockReason) throw new GeminiError("ה-AI סירב לקרוא את התוכן", "blocked");
+      if (data.promptFeedback?.blockReason) throw withDetail(new GeminiError("ה-AI סירב לקרוא את התוכן", "blocked"), trail);
       const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
       const parsed = parseJsonLoose(text);
       if (parsed === undefined) {
+        trail.push(`${model}#${c}: unreadable answer (${data.candidates?.[0]?.finishReason ?? "?"}, ${text.length} chars)`);
         lastError = new GeminiError("תשובת ה-AI לא הייתה תקינה", "bad-response");
         continue;
       }
       return parsed as T;
     }
   }
-  throw lastError ?? new GeminiError("ה-AI לא זמין כרגע", "http");
+  throw withDetail(lastError ?? new GeminiError("ה-AI לא זמין כרגע", "http"), trail);
 }
 
 export type Turn = { role: "user" | "model"; parts: Part[] };

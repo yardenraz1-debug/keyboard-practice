@@ -49,7 +49,7 @@ export interface Me {
   /** The sheet-music scanner is set up. */
   scanner?: boolean;
   /** Which sheet-music readers are set up: homr (GitHub Actions / home computer) and AI. */
-  scanEngines?: { homr: boolean; ai: boolean };
+  scanEngines?: { homr: boolean; ai: boolean; homrBlocked?: boolean };
   /** The home computer's scanner is on right now (null when there is none). */
   scannerOnline?: boolean | null;
 }

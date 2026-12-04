@@ -39,7 +39,7 @@ const FRIENDLY = "לא הצלחתי לקרוא את התווים. כדאי לצ�
 
 export default function ScanPage() {
   const router = useRouter();
-  const [engines, setEngines] = useState<{ homr: boolean; ai: boolean } | undefined>(undefined);
+  const [engines, setEngines] = useState<{ homr: boolean; ai: boolean; homrBlocked?: boolean } | undefined>(undefined);
   const [online, setOnline] = useState<boolean | null>(null);
   const [engine, setEngine] = useState<Engine>("ai");
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -48,6 +48,8 @@ export default function ScanPage() {
   const [error, setError] = useState<string | null>(null);
   const [scanId, setScanId] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
+  const [waitNote, setWaitNote] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
   const switchToAi = useRef(false);
@@ -58,7 +60,7 @@ export default function ScanPage() {
       .then((m) => {
         const e = m.scanEngines ?? { homr: !!m.scanner, ai: !!m.ai };
         setEngines(e);
-        setEngine(e.ai ? "ai" : "homr");
+        setEngine(e.ai || e.homrBlocked ? "ai" : "homr");
         setOnline(m.scannerOnline ?? null);
       })
       .catch(() => setEngines({ homr: false, ai: false }));
@@ -97,16 +99,34 @@ export default function ScanPage() {
 
   /** Read the pages with AI, one request per page, until the score is ready. */
   async function readWithAi(id: string, pages: number) {
+    let tries = 0;
     for (;;) {
       if (cancelled.current) return;
       let s: ScanStatus;
       try {
         s = (await api<{ scan: ScanStatus }>(`/api/scans/${id}/read`, { body: {} })).scan;
+        tries = 0;
+        setWaitNote(null);
       } catch (e) {
         if (e instanceof ApiError && e.reason === "offline") {
           await sleep(3000);
           continue;
         }
+        // Busy, out of quota for the moment, or a page that took too long: wait and try again, a few times.
+        const passing = e instanceof ApiError && (e.reason === "retry" || e.status === 502 || e.status === 504 || e.status === 503);
+        if (passing && tries < 3) {
+          tries++;
+          const wait = 15 * tries;
+          for (let left = wait; left > 0; left--) {
+            if (cancelled.current) return;
+            setWaitNote(`${e.reason === "retry" ? e.message : "העמוד לקח יותר מדי זמן"}. מנסה שוב בעוד ${left} שניות (${tries}/3)`);
+            await sleep(1000);
+          }
+          setWaitNote(null);
+          continue;
+        }
+        setWaitNote(null);
+        setCanRetry(true);
         throw e;
       }
       if (s.status === "error") throw new ApiError(s.error || FRIENDLY, 500);
@@ -152,7 +172,13 @@ export default function ScanPage() {
         setSlow(false);
         setStage({ kind: "reading", page: Math.max(1, s.page), pages: s.pages, engine: "homr" });
       }
-      if (s.status === "error") throw new ApiError(s.error && !/homr|Traceback/i.test(s.error) ? s.error : FRIENDLY, 500);
+      if (s.status === "error") {
+        if (/GitHub/.test(s.error ?? "")) {
+          setEngines((e) => (e ? { ...e, homrBlocked: true } : e));
+          setCanRetry(true);
+        }
+        throw new ApiError(s.error && !/homr|Traceback/i.test(s.error) ? s.error : FRIENDLY, 500);
+      }
       if (s.status === "done" && s.scoreId) {
         router.replace(`/s/${s.scoreId}`);
         return;
@@ -162,6 +188,7 @@ export default function ScanPage() {
 
   async function scan() {
     setError(null);
+    setCanRetry(false);
     setSlow(false);
     cancelled.current = false;
     try {
@@ -193,6 +220,7 @@ export default function ScanPage() {
   async function retry() {
     if (!scanId) return;
     setError(null);
+    setCanRetry(false);
     cancelled.current = false;
     try {
       setStage({ kind: "reading", page: 1, pages: photos.length, engine: "ai" });
@@ -235,7 +263,7 @@ export default function ScanPage() {
             {(
               [
                 ["ai", "🤖 AI", "חינם, מתחיל מיד, עמוד אחרי עמוד"],
-                ["homr", "🎼 סורק תווים", "homr, דרך GitHub, 2-3 דקות"],
+                ["homr", "🎼 סורק תווים", engines?.homrBlocked ? "GitHub חוסם אותו כרגע (בעיית חיוב בחשבון GitHub)" : "homr, דרך GitHub, 2-3 דקות"],
               ] as const
             ).map(([id, label, sub]) => (
               <button key={id} disabled={busy} onClick={() => setEngine(id)} className={`rounded-2xl p-3 text-start ring-1 transition ${engine === id ? "bg-accent-soft ring-accent" : "bg-card ring-line"}`}>
@@ -315,6 +343,7 @@ export default function ScanPage() {
           <p className="text-sm text-muted">
             {stage.kind === "reading" && stage.engine === "ai" ? "בערך דקה-שתיים לכל עמוד. המסך נשאר דולק, כדאי לא לצאת מהמסך הזה." : "בסך הכול בערך 2-3 דקות (ועוד חצי דקה לכל עמוד נוסף). אפשר להשאיר את המסך פתוח."}
           </p>
+          {waitNote && <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900">{waitNote}</p>}
           {slow && stage.kind === "queued" && engines?.ai && (
             <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
               <p>הסורק עוד לא התחיל (אולי GitHub חוסם אותו כרגע).</p>
@@ -329,9 +358,9 @@ export default function ScanPage() {
       {error && (
         <div className="space-y-2 rounded-xl bg-red-50 p-3 text-center text-red-800">
           <p>{error}</p>
-          {scanId && engines?.ai && /מכסה|בזמן|AI|שגיאת|חיבור/.test(error) && (
+          {scanId && engines?.ai && canRetry && (
             <button className={btn.soft + " w-full"} onClick={() => void retry()}>
-              לנסות שוב מאותו עמוד
+              {/GitHub/.test(error) ? "🤖 לקרוא את אותן תמונות עם AI" : "לנסות שוב מאותו עמוד"}
             </button>
           )}
         </div>

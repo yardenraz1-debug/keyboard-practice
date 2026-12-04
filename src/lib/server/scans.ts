@@ -21,6 +21,7 @@ interface ScanRow {
   result: string | null;
   score_id: string | null;
   updated_at: string;
+  created_at?: string;
 }
 
 export interface ScanStatus {
@@ -38,6 +39,35 @@ const homeScanner = () => process.env.SCAN_WORKER?.trim() === "1";
 export const scannerConfigured = () => githubScanner() || homeScanner() || aiEnabled();
 /** Which readers are set up: the homr scanner (GitHub Actions or a home computer) and/or AI. */
 export const scanEngines = () => ({ homr: githubScanner() || homeScanner(), ai: aiEnabled() });
+
+/** GitHub refused to run the homr job lately (e.g. a billing problem on the account): when, or null. */
+export async function homrBlockedAt(): Promise<string | null> {
+  if (!githubScanner()) return null;
+  const row = must(await db().from("app_settings").select("value").eq("key", "homr_blocked").maybeSingle()) as { value: string } | null;
+  return row && Date.now() - new Date(row.value).getTime() < 24 * 60 * 60_000 ? row.value : null;
+}
+
+/**
+ * Did GitHub run the job for this scan? A run that ended without success while the scan never started
+ * means GitHub didn't start it (billing, Actions turned off...). Answers the reason, or null.
+ */
+async function githubRefused(since: string): Promise<string | null> {
+  const api = process.env.GH_API?.trim() || "https://api.github.com";
+  const repo = process.env.GH_REPO?.trim() || "yardenraz1-debug/keyboard-practice";
+  try {
+    const res = await fetch(`${api}/repos/${repo}/actions/workflows/scan.yml/runs?per_page=5`, {
+      headers: { Authorization: `Bearer ${process.env.GH_SCAN_TOKEN?.trim()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const { workflow_runs: runs = [] } = (await res.json()) as { workflow_runs?: { status: string; conclusion: string | null; created_at: string }[] };
+    const mine = runs.find((r) => new Date(r.created_at).getTime() >= new Date(since).getTime() - 10_000);
+    if (mine && mine.status === "completed" && mine.conclusion !== "success") return mine.conclusion ?? "failure";
+  } catch {
+    /* can't tell */
+  }
+  return null;
+}
 
 /** When the home computer's scanner last said it's on (it writes "scanner_seen" every minute). */
 export async function scannerLastSeen(): Promise<string | null> {
@@ -125,6 +155,16 @@ export async function scanStatus(ownerId: string, id: string): Promise<ScanStatu
     must(await db().from("scans").update({ score_id: score.id, result: null }).eq("id", id));
     scan = { ...scan, score_id: score.id };
   }
+  // The GitHub job ended without ever taking the scan: GitHub didn't run it. Say so now, not in 15 minutes.
+  if (scan.status === "queued" && githubScanner() && !homeScanner() && Date.now() - new Date(scan.updated_at).getTime() > 15_000) {
+    const refused = await githubRefused(scan.created_at ?? scan.updated_at);
+    if (refused) {
+      const error = "GitHub לא הפעיל את הסורק (כנראה בעיית חיוב בחשבון GitHub). אפשר לקרוא את התווים עם AI.";
+      await db().from("scans").update({ status: "error", error: `${error} || run ${refused}` }).eq("id", id).eq("status", "queued");
+      await db().from("app_settings").upsert({ key: "homr_blocked", value: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "key" });
+      scan = { ...scan, status: "error", error };
+    }
+  }
   // A job that never started or got stuck. A home scanner may be off for a while: a queued scan waits a day.
   // (An AI reading moves on page by page, each in under 5 minutes.)
   const idle = Date.now() - new Date(scan.updated_at).getTime();
@@ -138,5 +178,7 @@ export async function scanStatus(ownerId: string, id: string): Promise<ScanStatu
 }
 
 function view(s: Pick<ScanRow, "id" | "status" | "page" | "pages" | "error" | "score_id">): ScanStatus {
-  return { id: s.id, status: s.status, page: s.page, pages: s.pages, error: s.error, scoreId: s.score_id };
+  // The technical part of an error ("message || what each model answered") stays on the server.
+  const error = s.status === "error" && s.error ? s.error.split(" || ")[0] : null;
+  return { id: s.id, status: s.status, page: s.page, pages: s.pages, error, scoreId: s.score_id };
 }
