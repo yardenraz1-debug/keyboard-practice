@@ -112,7 +112,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 - **How**: `src/lib/score/model.ts` turns Verovio's timemap (or a MIDI file) into one timeline of notes with staff and bar numbers (unit-tested); `src/lib/client/score/player.ts` schedules them on Web Audio a quarter second ahead; `piano.ts` plays recorded piano samples (FluidR3 GM by Frank Wen, CC BY 3.0, every 3rd note in `public/piano`, pitched in between).
 - Verovio's engine (`verovio-module.mjs`, and `verovio-module-hum.mjs` for Humdrum) is copied to `public/verovio` before `dev`/`build` (`scripts/copy-verovio.mjs`, not committed) and cached by the service worker after the first open. When upgrading Verovio, bump `VERSION` in `public/sw.js`.
 - **Sound engine** (`src/lib/client/audio.ts`): one AudioContext for the whole app (piano, chords, metronome), kept working on iPhone:
-  - plays even with the silent switch on (`navigator.audioSession` = "playback", iOS 16.4+);
+  - plays even with the silent switch on (`navigator.audioSession` = "playback", on iPhones that support it);
   - wakes on a real tap (touchend / click, which iPhone accepts, not only touchstart / pointerdown) and starts a silent sample inside it;
   - never waits forever for `resume()` (it can hang on iPhone): after 0.7 s it starts a fresh engine;
   - after the app was away on iPhone (locked screen, another app, a call, Siri or an alarm), the next tap starts a fresh engine, since the old one can stay silent while saying "running". Players pause where they were; the metronome keeps going.
