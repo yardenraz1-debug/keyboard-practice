@@ -14,6 +14,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | 4 | Free score library: search in Hebrew or English, opens in the player, auto sections | Done |
 | 5 | Songs: chords over lyrics from any chord site (link, share or paste), transpose, simple chords, chord shapes, play-along, auto-scroll | Done |
 | 6 | Practice timer and metronome: one tap, runs on every screen, tempo per section, daily goal, streak, history, ideas for today | Done |
+| 7 | Improvisation and singing (אלתור ושירה): a jazz band plays standards' chord charts; key, tempo, recording, hints, example solos | 7.1 band: done; 7.2 hints and vocal range; 7.3 recording; 7.4 horns and example solos |
 | + | Chord tools: name the chord under the pressed keys, every way to play a chord with fingering, next-chord helper with 7 styles, famous progressions and substitutions, circle of fifths | Done |
 | + | Long press on songs, pieces, sections, score files and practice sessions: a menu like a phone app (open, practice, rename, status, move, delete) | Done |
 
@@ -44,6 +45,15 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | `PUT /api/scans/[id]/pages/[n]` | One page photo (raw JPEG/PNG) |
 | `POST /api/scans/[id]/start` | Start the GitHub Actions job |
 | `GET /api/scans/[id]` | Progress; when done, the new score's id |
+
+## Improvisation and singing (phase 7)
+
+`/jam` (the 🎤 card on the home screen): she picks a tune and a band generated in the app plays it while she sings and improvises. Free, offline, no recordings needed.
+
+- **Library** (`src/lib/jam/standards.ts`): 22 chord charts (blues in F, Bb, minor, waltz; So What, Autumn Leaves, Blue Bossa, The Girl from Ipanema, Summertime, Fly Me to the Moon, Satin Doll, Take the A Train, Doxy, There Will Never Be Another You, Lady Bird, Misty, Solar, Stella by Starlight, Rhythm Changes, All the Things You Are, and II-V-I drills in all keys). Chords only: no melodies or lyrics. A chart is lettered sections ("| Cm7 F7 | Bbmaj7 |", "%" repeats a bar) played in a form ("AABA"); `src/lib/jam/chart.ts` reads it, splits beats between chords, and moves it to any key with spelling for that key.
+- **The band** (`src/lib/jam/arranger.ts`, unit-tested): for each chorus, a walking bass (root on each new chord, scale or chord steps, then a half step, a 5th or a scale step into the next chord; "in two" for the head of a swing tune and for ballads), rootless piano voicings (A and B forms, chosen to move least) with comping rhythms (Charleston, pushes, space), and drums (swing ride with hi-hat on 2 and 4, brushes for ballads, cross-stick bossa, jazz waltz). A seed makes every chorus different but repeatable. `src/lib/jam/jazzChord.ts` knows each chord's kind, tones, guide tones, scale and voicings (a plain V7 going to a minor chord gets the b9 sound).
+- **Sound** (`src/lib/client/jam/`): `band.ts` schedules blocks (count-in, intro of the last 4 bars, choruses, ending chord) a quarter second ahead on the shared sound engine, with swing by tempo; key, feel and tempo can change while it plays (from the next bar). Piano and bass are FluidR3 GM samples (CC BY 3.0; bass in `public/instruments/bass`, kept offline by the service worker); the drums are synthesized once into buffers (`drums.ts`). Levels were balanced by measuring each instrument.
+- **Screen**: the current and next chord big, beat dots, the chart with the current bar lit (tap a bar to start or jump there), key ± (with the new key's name), tempo, feel, number of choruses (or ∞), count-in, intro, and a mixer (🎚️). Her key, tempo and feel are kept per tune on the phone.
 
 ## Themes
 

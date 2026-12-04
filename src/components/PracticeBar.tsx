@@ -16,7 +16,7 @@ export function PracticeBar() {
   if (path === "/practice" || path.startsWith("/login")) return null;
   if (!running && !m.playing) return null;
   // Over the player and song screens the bottom is full of controls: show it at the top there.
-  const top = path.startsWith("/s/") || path.startsWith("/song/");
+  const top = path.startsWith("/s/") || path.startsWith("/song/") || path.startsWith("/jam/");
 
   return (
     <div dir="rtl" className={`pointer-events-none fixed end-3 z-[60] flex flex-col items-end gap-2 ${top ? "top-[calc(env(safe-area-inset-top)+3.75rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]"}`}>

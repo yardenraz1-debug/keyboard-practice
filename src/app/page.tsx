@@ -248,6 +248,15 @@ export default function Home() {
 
       <SongsList />
 
+      <Link href="/jam" className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-3xl">🎤</div>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">אלתור ושירה</div>
+          <div className="text-sm text-muted">להקת ג&apos;אז מנגנת סטנדרטים ובלוז, ואת שרה ומאלתרת מעליה, בסולם ובטמפו שלך</div>
+        </div>
+        <span className="text-2xl text-muted">‹</span>
+      </Link>
+
       <section className="space-y-3">
         <h2 className="text-xl font-bold">כלים</h2>
         <div className="grid grid-cols-2 gap-2">

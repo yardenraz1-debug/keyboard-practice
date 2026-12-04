@@ -6,7 +6,7 @@
 
 const NOTE_RE = "[A-G](?:#|b)?";
 const QUALITY_RE =
-  "(?:maj|Maj|M|min|m|dim|aug|sus|add|°|ø|\\+|-)?(?:\\d{1,2})?(?:(?:maj|Maj|sus|add|b|#|\\+|-|no|omit|dim|aug|M)?\\d{1,2})*(?:\\([^)\\s]{1,8}\\))?";
+  "(?:maj|Maj|M|min|m|dim|aug|sus|add|°|ø|\\+|-)?(?:\\d{1,2})?(?:(?:maj|Maj|sus|add|b|#|\\+|-|no|omit|dim|aug|M)?\\d{1,2})*(?:alt)?(?:\\([^)\\s]{1,8}\\))?";
 const CHORD_RE = new RegExp(`^(${NOTE_RE})(${QUALITY_RE})(?:\\/(${NOTE_RE}))?$`);
 
 export interface ParsedChord {

@@ -43,12 +43,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App code, icons, the notation engine (/verovio, large: kept after the first load) and piano samples.
+  // App code, icons, the notation engine (/verovio, large: kept after the first load), piano and band samples.
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/verovio/") ||
     url.pathname.startsWith("/piano/") ||
+    url.pathname.startsWith("/instruments/") ||
     /\.(png|svg|woff2?)$/.test(url.pathname)
   ) {
     event.respondWith(
