@@ -43,9 +43,25 @@ const ENDPOINT = `${BASE}/v1beta/models`;
 // Override with GEMINI_MODEL in Vercel if Google renames them.
 const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
 
-export function aiEnabled(): boolean {
-  return !!process.env.GEMINI_API_KEY;
+/**
+ * The key from Vercel, forgiving how it was pasted: spaces or line breaks around it, quotes, or the whole
+ * line "GEMINI_API_KEY=...".
+ */
+export function geminiKey(): string {
+  return (process.env.GEMINI_API_KEY ?? "")
+    .trim()
+    .replace(/^GEMINI_API_KEY\s*=\s*/i, "")
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .replace(/\s+/g, "");
 }
+
+export function aiEnabled(): boolean {
+  return !!geminiKey();
+}
+
+/** Google's answer for a wrong key (it comes as 400, not 401). */
+const badKey = (status: number, text: string) => (status === 400 || status === 403) && /API key not valid|API_KEY_INVALID|API key expired/i.test(text);
+const BAD_KEY_MESSAGE = "מפתח ה-AI (GEMINI_API_KEY ב-Vercel) לא תקין לפי Google. צריך ליצור מפתח חדש ב-Google AI Studio ולהדביק אותו ב-Vercel.";
 
 function models(): string[] {
   const own = process.env.GEMINI_MODEL?.split(",").map((m) => m.trim()).filter(Boolean) ?? [];
@@ -73,7 +89,7 @@ export async function generateJson<T>(opts: {
   maxOutputTokens?: number;
   fetchImpl?: typeof fetch;
 }): Promise<T> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = geminiKey();
   if (!key) throw new GeminiError("AI לא מוגדר (חסר GEMINI_API_KEY)", "no-key");
   const doFetch = opts.fetchImpl ?? fetch;
   const deadline = Date.now() + (opts.timeoutMs ?? 52_000);
@@ -127,7 +143,11 @@ export async function generateJson<T>(opts: {
       }
       clearTimeout(timer);
 
-      if (!res.ok) trail.push(`${model}#${c}: ${res.status} ${await errorText(res)}`);
+      if (!res.ok) {
+        const why = await errorText(res);
+        trail.push(`${model}#${c}: ${res.status} ${why}`);
+        if (badKey(res.status, why)) throw withDetail(new GeminiError(BAD_KEY_MESSAGE, "no-key"), trail);
+      }
       if (res.status === 429) {
         lastError = new GeminiError("נגמרה המכסה החינמית של ה-AI לעכשיו. אפשר לנסות שוב בעוד דקה, או מחר", "quota");
         break; // next model has its own quota
@@ -177,7 +197,7 @@ export type Turn = { role: "user" | "model"; parts: Part[] };
 
 /** A free-text answer (the kitchen assistant), with the same model fallbacks as generateJson. */
 export async function generateText(opts: { system: string; contents: Turn[]; timeoutMs?: number; fetchImpl?: typeof fetch }): Promise<string> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = geminiKey();
   if (!key) throw new GeminiError("AI לא מוגדר (חסר GEMINI_API_KEY)", "no-key");
   const doFetch = opts.fetchImpl ?? fetch;
   const deadline = Date.now() + (opts.timeoutMs ?? 50_000);
@@ -206,6 +226,10 @@ export async function generateText(opts: { system: string; contents: Turn[]; tim
       if (res.status === 404) {
         lastError = new GeminiError(`המודל ${model} לא זמין`, "http");
         break;
+      }
+      if (res.status === 400 || res.status === 403) {
+        const why = await errorText(res.clone());
+        if (badKey(res.status, why)) throw new GeminiError(BAD_KEY_MESSAGE, "no-key");
       }
       if (res.status === 400 && c < configs.length - 1) continue;
       if (res.status === 401 || res.status === 403) throw new GeminiError("מפתח ה-AI לא תקין. צריך לבדוק את GEMINI_API_KEY ב-Vercel", "no-key");
@@ -256,7 +280,7 @@ function openApiSchema(s: unknown): unknown {
  * JSON-schema tools, OpenAPI-style tools, and finally a plain text answer.
  */
 export async function generateWithTools(opts: { system: string; contents: Turn[]; tools: ToolDef[]; timeoutMs?: number; fetchImpl?: typeof fetch }): Promise<ToolReply> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = geminiKey();
   if (!key) throw new GeminiError("AI לא מוגדר (חסר GEMINI_API_KEY)", "no-key");
   const doFetch = opts.fetchImpl ?? fetch;
   const deadline = Date.now() + (opts.timeoutMs ?? 55_000);
@@ -292,6 +316,10 @@ export async function generateWithTools(opts: { system: string; contents: Turn[]
       if (res.status === 404) {
         lastError = new GeminiError(`המודל ${model} לא זמין`, "http");
         break;
+      }
+      if (res.status === 400 || res.status === 403) {
+        const why = await errorText(res.clone());
+        if (badKey(res.status, why)) throw new GeminiError(BAD_KEY_MESSAGE, "no-key");
       }
       if (res.status === 400 && a < attempts.length - 1) continue;
       if (res.status === 401 || res.status === 403) throw new GeminiError("מפתח ה-AI לא תקין. צריך לבדוק את GEMINI_API_KEY ב-Vercel", "no-key");
