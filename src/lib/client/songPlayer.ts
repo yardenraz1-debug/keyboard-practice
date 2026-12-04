@@ -129,6 +129,14 @@ export class SongPlayer {
     else this.emit();
   }
 
+  /** New list of chords (the progression helper edits it): stops playing and starts from the top. */
+  setChords(chords: string[]) {
+    this.pause();
+    this.chords = chords;
+    this.startIndex = 0;
+    this.emit();
+  }
+
   setSound(on: boolean) {
     this.sound = on;
     this.setTempo(this.bpm);

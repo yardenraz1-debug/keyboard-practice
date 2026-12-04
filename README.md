@@ -14,6 +14,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | 4 | Free score library: search in Hebrew or English, opens in the player, auto sections | Done |
 | 5 | Songs: chords over lyrics from any chord site (link, share or paste), transpose, simple chords, chord shapes, play-along, auto-scroll | Done |
 | 6 | Practice timer and metronome, linked to the player | |
+| + | Chord tools: name the chord under the pressed keys, every way to play a chord with fingering, next-chord helper | Done |
 
 ## Setup
 
@@ -42,6 +43,15 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | `PUT /api/scans/[id]/pages/[n]` | One page photo (raw JPEG/PNG) |
 | `POST /api/scans/[id]/start` | Start the GitHub Actions job |
 | `GET /api/scans/[id]` | Progress; when done, the new score's id |
+
+## Chord tools ("כלים" on the home screen)
+
+- **🎼 אקורדים** (`/tools/chords`), two tabs:
+  - **🔍 זיהוי אקורד**: a 2-octave keyboard (3 on a wide screen, ◀ / ▶ moves an octave); tap keys to press or release them, each plays its note. It names the chord and lists every other name the same keys can have, by the bass (C E G A = C6, or Am7/C), with the inversion (מצב יסודי / היפוך ראשון / שני / שלישי), chords without their fifth and slash chords (C/D). For the chosen name: each note's role (שורש, טרצה קטנה, קווינטה מוקטנת...), its distance from the bass and the interval between neighbouring notes, in Hebrew. Nothing recognized: "add A to get Am7". The pressed keys are kept on the phone.
+  - **🎹 בניית אקורד**: pick a root (tap a black-key root again for the other spelling: C# / Db) and one of 23 types (maj, m, dim, aug, sus2, sus4, 7, maj7, m7, 6, add9, m7b5, dim7, 9...). Shows the notes spelled properly (Cdim = C Eb Gb) with each interval, and every way to play it: each inversion in the right hand and in the left hand, and two-hand shapes (root octave in the left hand, the chord near middle C in the right; 9th chords leave the root out of the right hand). Finger numbers on the keys and as text ("יד ימין: 1-2-5"); ▶ plays each shape.
+  - Fingering rule (`fingering` in `src/lib/theory.ts`): triads right hand 1-3-5 / 1-2-5 / 1-3-5 and left hand 5-3-1 / 5-3-1 / 5-2-1 (the finger next to the pinky is 2 when that gap is a fourth); four notes 1-2-3-5 (1-2-4-5 when the top two are a second apart) and 5-3-2-1.
+- **🔀 מהלך אקורדים** (`/tools/progression`): add chords from the key's palette, or type them ("Am F C G"). It finds the key (or pick one), marks each chord with its degree (I, ii, V7, V7/ii, ♭VII...) and function (טוניקה / סובדומיננטה / דומיננטה, by colour), draws a tension graph, names the ending (קדנצה אותנטית / פלגאלית / מדומה / חצי קדנצה), and suggests next chords for three goals: ⬆️ להגביר מתח, ↔️ לשמור על המתח, ⬇️ להרפות, each with the reason (secondary dominant resolving, sus resolving, deceptive cadence, borrowed from minor...). ▶ hears a chord, ➕ adds it, "▶ נגני את המהלך" plays the whole progression, 💾 saves it as a song.
+- Logic in `src/lib/theory.ts` and `src/lib/progression.ts` (no browser code, unit-tested in `tests/theory.test.ts` and `tests/progression.test.ts`). No database tables.
 
 ## Songs and chords (phase 5)
 

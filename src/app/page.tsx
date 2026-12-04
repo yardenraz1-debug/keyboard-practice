@@ -171,6 +171,22 @@ export default function Home() {
 
       <SongsList />
 
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">כלים</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/tools/chords" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <div className="text-3xl">🎼</div>
+            <div className="mt-1 font-semibold">אקורדים</div>
+            <div className="text-sm text-muted">איזה אקורד אני מנגנת, ואיך מנגנים כל אקורד עם אצבוע</div>
+          </Link>
+          <Link href="/tools/progression" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <div className="text-3xl">🔀</div>
+            <div className="mt-1 font-semibold">מהלך אקורדים</div>
+            <div className="text-sm text-muted">מה לנגן אחרי: להגביר מתח, לשמור עליו או להרפות</div>
+          </Link>
+        </div>
+      </section>
+
       <InstallCard compact />
 
       <section className="space-y-2">
