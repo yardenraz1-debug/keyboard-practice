@@ -200,6 +200,34 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('takes', 'takes', false, 10485760)
 on conflict (id) do nothing;
 
+-- Songs -> piano sheet (MVSEP pulls out the piano and writes its notes; the app writes the sheet).
+-- status: uploading (the phone uploads the song to the 'audio' bucket) -> queued (hash = the MVSEP job)
+-- -> saving -> done (score_id) / error. beats: what the phone heard ({times, accents, duration}).
+-- secret: in the link MVSEP calls back when the job is done. The song file is removed when it's done.
+create table if not exists public.audio_scans (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.users(id) on delete cascade,
+  title text,
+  file_name text,
+  status text not null default 'uploading' check (status in ('uploading', 'queued', 'saving', 'done', 'error')),
+  options jsonb not null default '{}'::jsonb,
+  beats jsonb,
+  hash text,
+  secret text not null,
+  progress jsonb,
+  error text,
+  score_id uuid references public.scores(id) on delete set null,
+  checked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists audio_scans_owner on public.audio_scans (owner_id, created_at desc);
+alter table public.audio_scans enable row level security;
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('audio', 'audio', false, 41943040)
+on conflict (id) do nothing;
+
 -- Only the app's server (the Secret key = service_role) may use the tables.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;

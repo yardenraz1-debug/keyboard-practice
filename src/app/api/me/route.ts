@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { codeSet, getSession } from "@/lib/server/auth";
 import { dbConfigured } from "@/lib/server/db";
 import { aiEnabled } from "@/lib/server/gemini";
+import { mvsepEnabled } from "@/lib/server/mvsep";
 import { handle } from "@/lib/server/http";
 import { homrBlockedAt, scanEngines, scannerConfigured, scannerLastSeen } from "@/lib/server/scans";
 
@@ -10,7 +11,7 @@ export async function GET() {
   await connection(); // always answer per request, never a build-time copy
   return handle(async () => {
     // Optional services: AI (reading chord-sheet photos) and the sheet-music scanner (GitHub Actions or a home computer).
-    const services = { ai: aiEnabled(), scanner: scannerConfigured(), scanEngines: scanEngines() };
+    const services = { ai: aiEnabled(), audio: mvsepEnabled(), scanner: scannerConfigured(), scanEngines: scanEngines() };
     if (!dbConfigured()) return Response.json({ configured: false, unlocked: false, user: null, ...services });
     const s = await getSession();
     const seen = await scannerLastSeen().catch(() => null);

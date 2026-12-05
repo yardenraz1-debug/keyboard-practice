@@ -20,6 +20,7 @@ export function PiecesList() {
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [menu, setMenu] = useState<PieceSummary | null>(null);
+  const [songsAtWork, setSongsAtWork] = useState<{ id: string; title: string | null }[]>([]);
   const press = useLongPress<PieceSummary>((p) => setMenu(p));
   const patchPiece = async (id: string, body: Record<string, unknown>) => {
     await api(`/api/pieces/${id}`, { method: "PATCH", body });
@@ -27,6 +28,14 @@ export function PiecesList() {
     setPieces(r.pieces);
   };
   useEffect(() => {
+    // Songs being turned into notes: show them, and refresh the list when one has just become a piece.
+    api<{ scans: { id: string; title: string | null; status: string; createdAt: string }[] }>("/api/audio")
+      .then((r) => {
+        setSongsAtWork(r.scans.filter((x) => x.status === "queued" || x.status === "saving"));
+        if (r.scans.some((x) => x.status === "done" && Date.now() - new Date(x.createdAt).getTime() < 86400_000))
+          api<{ pieces: PieceSummary[] }>("/api/pieces").then((p) => setPieces(p.pieces)).catch(() => undefined);
+      })
+      .catch(() => undefined);
     api<{ pieces: PieceSummary[] }>("/api/pieces")
       .then((r) => setPieces(r.pieces))
       .catch((e) => setError((e as Error).message));
@@ -53,7 +62,18 @@ export function PiecesList() {
           📷 צילום תווים
         </Link>
         <UploadScoreButton className={btn.ghost + " w-full text-[15px]"} label="📂 קובץ תווים" onDone={(s) => router.push(`/s/${s.id}`)} />
+        <Link href="/audio" className={btn.ghost + " col-span-2 text-[15px]"}>
+          🎧 תווים משיר (חלק הפסנתר)
+        </Link>
       </div>
+      {songsAtWork.map((x) => (
+        <Link key={x.id} href="/audio" className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-line active:bg-accent-soft">
+          <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-[3px] border-accent-soft border-t-accent" />
+          <span className="min-w-0 flex-1 truncate text-[15px]">
+            🎧 {x.title ?? "שיר"}: כותב את התווים...
+          </span>
+        </Link>
+      ))}
       {pieces.length === 0 && (
         <Link href="/pieces/new" className="block rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">
           <div className="text-3xl">🎼</div>

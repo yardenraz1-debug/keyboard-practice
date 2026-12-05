@@ -2,8 +2,9 @@
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { geminiKey } from "@/lib/server/gemini";
+import { checkToken } from "@/lib/server/mvsep";
 
-export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs", "scans", "practice_sessions", "jam_profiles", "jam_takes"];
+export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs", "scans", "practice_sessions", "jam_profiles", "jam_takes", "audio_scans"];
 
 function keyKind(key: string): string {
   if (key.startsWith("sb_secret_")) return "secret (תקין)";
@@ -59,6 +60,7 @@ export async function GET() {
     SUPABASE_SECRET_KEY: key ? keyKind(key) : "חסר",
     APP_CODE: process.env.APP_CODE?.trim() ? "מוגדר" : "לא מוגדר - נכנסים בלי קוד, רק עם שם (תקין)",
     GEMINI_API_KEY: geminiKey() ? await aiKeyCheck() : "חסר (לא חובה: צריך לצילומי אקורדים ולקריאת תווים מצילום)",
+    MVSEP_API_TOKEN: await checkToken(),
     GH_SCAN_TOKEN: process.env.GH_SCAN_TOKEN?.trim() ? "מוגדר" : "חסר (לא חובה)",
     SCAN_WORKER: process.env.SCAN_WORKER?.trim() === "1" ? "מוגדר (סורק במחשב בבית)" : "חסר (לא חובה)",
   };
@@ -83,6 +85,6 @@ export async function GET() {
     out.home_scanner = !seen ? "עוד לא התחבר" : Date.now() - new Date(seen).getTime() < 3 * 60_000 ? "דלוק ומחובר" : `כבוי (נראה לאחרונה ${seen})`;
   }
   const { data: buckets, error: bErr } = await db.storage.listBuckets();
-  out.storage = bErr ? `שגיאה: ${bErr.message}` : ["scores", "scans", "takes"].every((n) => (buckets ?? []).some((b) => b.name === n)) ? "תקין" : "חסר דלי אחסון (scores / scans / takes) - צריך להריץ את supabase/schema.sql";
+  out.storage = bErr ? `שגיאה: ${bErr.message}` : ["scores", "scans", "takes", "audio"].every((n) => (buckets ?? []).some((b) => b.name === n)) ? "תקין" : "חסר דלי אחסון (scores / scans / takes / audio) - צריך להריץ את supabase/schema.sql";
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }

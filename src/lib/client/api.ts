@@ -46,6 +46,8 @@ export interface Me {
   user: { id: string; full_name: string; is_admin: boolean } | null;
   /** AI is set up (reading chord-sheet photos). */
   ai?: boolean;
+  /** Songs -> piano sheet (MVSEP) is set up. */
+  audio?: boolean;
   /** The sheet-music scanner is set up. */
   scanner?: boolean;
   /** Which sheet-music readers are set up: homr (GitHub Actions / home computer) and AI. */

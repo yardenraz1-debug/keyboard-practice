@@ -28,6 +28,7 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
    - `CRON_SECRET` - optional
    - `GEMINI_API_KEY` - optional, reading chord-sheet photos (same free key as Recipe Book)
    - `GH_SCAN_TOKEN` - optional, lets the app start the sheet-music scanner (see `scanner/SETUP.md`)
+   - `MVSEP_API_TOKEN` - optional, songs -> piano sheet (a free account at mvsep.com; the token is shown on mvsep.com/en/full_api when logged in)
 3. Redeploy, then open `/api/health` to check the settings and tables.
 4. Open the app (enter the code if you set one) and write your name. The first person becomes the admin.
 
@@ -48,6 +49,24 @@ Same stack as Recipe Book: Next.js on Vercel, Supabase (free) for the data. The 
 | `POST /api/scans/[id]/start` | Start the GitHub Actions job (homr) |
 | `POST /api/scans/[id]/read` | Read the next page with AI (call until done) |
 | `GET /api/scans/[id]` | Progress; when done, the new score's id |
+
+## Songs -> piano sheet ("🎧 תווים משיר")
+
+`/audio` (from היצירות שלי): she picks a song file (MP3, M4A, WAV...) and gets the piano part as a two-hand sheet in her pieces.
+
+1. **Beat, on the phone** (`src/lib/client/songBeats.ts`): the song is decoded to mono 22 kHz and `src/lib/score/beats.ts` (unit-tested) finds the onset curve (spectral flux over log-spaced bands, plus a low-band curve for the kick drum), the tempo (autocorrelation counting 1-4 periods, leaning towards ~110 BPM) and the beats (dynamic programming, Ellis 2007 / librosa). If the phone can't decode the file, the beat is found later from the notes.
+2. **Upload**: songs are bigger than a Vercel request, so the phone uploads straight to the private `audio` bucket with a signed upload link (`POST /api/audio`).
+3. **MVSEP** (`src/lib/server/mvsep.ts`): `POST /api/audio/[id]/start` sends MVSEP a signed download link with algorithm 113, Transkun (piano -> MIDI), option "extract piano first" (or "directly from mixture" when she says the recording is only piano). Free registered account: 50 jobs a day, one at a time, up to 10 minutes per file. MVSEP calls `/api/audio/hook?id&k` when done (the secret is per song; the server then asks MVSEP itself), and the phone's polling (`GET /api/audio/[id]`) or opening היצירות שלי (`GET /api/audio`) also finish a job whose call back was missed.
+4. **Sheet** (`src/lib/score/transcribe.ts`, unit-tested): the MIDI notes + the beats -> beat level brought to 55-165 BPM, which beat is "one" (kick-drum accents, harmony changes, bass notes), notes snapped to sixteenths (swung eighths written straight), key by Krumhansl-Kessler profiles (spelling of black keys by key; minor's raised 6th and 7th), hands split around middle C with each hand's recent range and chords kept together, each hand a stream of chords; then `omrToMusicXml` writes the MusicXML. Saved as a score (`source = audio`, the player shows a note that it's a draft); the song file and MVSEP's copy are deleted.
+
+In a test with a synthesized song (drums, bass, piano at 92 BPM with an upbeat, MIDI with timing jitter, 6 extra soft notes and 2 missing ones), all 136 notes MVSEP "wrote" came back at the right beat and length, the bars started at the right place, and the extra notes were dropped. Limits: one voice per hand (a chord held under a moving melody is shortened), 4/4 or 3/4 (she picks), the tempo can come out doubled for slow ballads.
+
+| API | |
+|---|---|
+| `POST /api/audio` `{fileName, size, title?, pianoOnly?, beatsPerBar?}` | New song + a signed upload link |
+| `POST /api/audio/[id]/start` `{beats, accents, duration}` | Send it to MVSEP |
+| `GET /api/audio/[id]`, `GET /api/audio` | Progress (checks MVSEP), recent songs |
+| `POST /api/audio/hook?id&k` | MVSEP's call back |
 
 ## Improvisation and singing (phase 7)
 

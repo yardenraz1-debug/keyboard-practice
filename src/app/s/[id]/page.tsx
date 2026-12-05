@@ -310,6 +310,11 @@ export default function PlayerPage() {
         )}
       </main>
 
+      {info.source === "audio" && scanNote && (
+        <button className="z-30 shrink-0 bg-amber-50 px-4 py-2 text-start text-[13px] text-amber-900" onClick={() => setScanNote(false)}>
+          🎧 התווים נכתבו אוטומטית מהשיר, אז חלק מהתווים או מהקצב עלולים לא להיות מדויקים. כדאי להקשיב לשיר ולהשוות. ✕
+        </button>
+      )}
       {info.source === "scan" && scanNote && (
         <button className="z-30 shrink-0 bg-amber-50 px-4 py-2 text-start text-[13px] text-amber-900" onClick={() => setScanNote(false)}>
           📷 התווים נסרקו מתמונה ועלולות להיות בהם טעויות (בערך תו אחד מכל עשרה). כדאי להקשיב ולהשוות לדף. ✕
