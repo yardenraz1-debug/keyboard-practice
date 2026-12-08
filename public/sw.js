@@ -1,7 +1,7 @@
 // Service worker: lets the installed app open fast and show its screens without internet.
 // Screens: network first, saved copy when offline. App code and icons: saved copy first.
 // API answers are never cached here (practice data always comes from the server).
-const VERSION = "kp-v3";
+const VERSION = "kp-v4";
 const SHELL = ["/", "/login", "/settings", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -66,4 +66,43 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Daily reminder notifications, sent by Supabase (the keyboard-reminders function).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "יומן נגינה", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      // The small status-bar icon: white on transparent, as Android expects.
+      badge: "/icons/badge-96.png",
+      tag: data.tag || "keyboard-reminder",
+      renotify: true,
+      lang: "he",
+      dir: "rtl",
+      data: { url: data.url || "/practice" },
+    }),
+  );
+});
+
+// Tapping the notification opens the app on the screen it points to.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/practice";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) {
+          return c.focus().then((w) => (w && "navigate" in w ? w.navigate(url) : w));
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

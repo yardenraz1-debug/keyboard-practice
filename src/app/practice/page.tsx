@@ -7,7 +7,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MetronomePanel } from "@/components/MetronomePanel";
+import { RemindersCard } from "@/components/practice/RemindersCard";
 import { DayBars, ProgressRing } from "@/components/practice/Stats";
+import { DRILL_TITLE, drillDay } from "@/lib/chordDrill";
 import { Sheet } from "@/components/Sheet";
 import { Loading, TopBar, btn, field } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
@@ -110,6 +112,7 @@ export default function PracticePage() {
 
   const sessions = useMemo(() => data?.sessions ?? [], [data]);
   const today = todaySeconds(sessions);
+  const chordsToday = sessions.find((s) => s.title === DRILL_TITLE && drillDay(new Date(s.started_at)) === drillDay()) ?? null;
   const ideas = useMemo(() => (data ? ideasForToday(data.items.pieces, sessions) : []), [data, sessions]);
   const note = useMemo(() => lastNote(sessions), [sessions]);
 
@@ -220,6 +223,15 @@ export default function PracticePage() {
             <span className="text-sm font-normal opacity-90">טיימר בלחיצה אחת, בוחרים מה מתרגלים גם תוך כדי</span>
           </button>
 
+          <Link href="/practice/chords" className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+            <span className="text-3xl">🎹</span>
+            <div className="min-w-0 flex-1">
+              <div className="font-bold">10 אקורדים יומיים</div>
+              <div className="text-sm text-muted">{chordsToday ? `✓ בוצע היום${chordsToday.note ? ` · ${chordsToday.note}` : ""}` : "שם של אקורד, עם היפוך או בלי, ומנגנים אותו על המקלדת"}</div>
+            </div>
+            <span className={`rounded-full px-3 py-1.5 text-sm ${chordsToday ? "bg-good-soft" : "bg-accent text-on-accent"}`}>{chordsToday ? "✓" : "▶"}</span>
+          </Link>
+
           {note && (
             <p className="rounded-2xl bg-amber-50 p-3 text-[15px] ring-1 ring-amber-200">
               📝 <b>מהפעם הקודמת</b> ({dayLabel(note.started_at)}
@@ -250,6 +262,8 @@ export default function PracticePage() {
             <h2 className="text-lg font-bold">📚 או לבחור</h2>
             <TargetPicker items={data.items} onPick={begin} />
           </section>
+
+          <RemindersCard />
         </>
       )}
 

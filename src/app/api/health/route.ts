@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { geminiKey } from "@/lib/server/gemini";
 import { checkToken } from "@/lib/server/mvsep";
 
-export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs", "scans", "practice_sessions", "jam_profiles", "jam_takes", "audio_scans"];
+export const TABLES = ["users", "devices", "app_settings", "unlock_attempts", "pieces", "sections", "scores", "songs", "scans", "practice_sessions", "jam_profiles", "jam_takes", "audio_scans", "push_subs"];
 
 function keyKind(key: string): string {
   if (key.startsWith("sb_secret_")) return "secret (תקין)";

@@ -12,6 +12,8 @@ export interface KeyMark {
   finger?: number;
   /** Shown on the key (a note name). */
   label?: string;
+  /** A color of its own instead of the hand's (right/wrong in the chord quiz). */
+  color?: string;
 }
 
 export function PianoKeys({
@@ -54,7 +56,7 @@ export function PianoKeys({
     if (!m) return null;
     const cx = black ? xOf(p - 1) + W * 0.66 + W * 0.34 : xOf(p) + W / 2;
     const cy = black ? H * 0.62 - 12 : H - 14;
-    const color = m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right;
+    const color = m.color ?? (m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right);
     return (
       <g key={`m${p}`} pointerEvents="none">
         {m.finger !== undefined && (
@@ -77,7 +79,7 @@ export function PianoKeys({
   const fill = (p: number, black: boolean) => {
     const m = marks.get(p);
     if (!m) return black ? "var(--key-black)" : "#fff";
-    const c = m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right;
+    const c = m.color ?? (m.hand ? HAND_COLOR[m.hand] : HAND_COLOR.right);
     return m.finger !== undefined ? (black ? c : `color-mix(in srgb, ${c} 25%, white)`) : c;
   };
 

@@ -68,6 +68,11 @@ In a test with a synthesized song (drums, bass, piano at 92 BPM with an upbeat, 
 | `GET /api/audio/[id]`, `GET /api/audio` | Progress (checks MVSEP), recent songs |
 | `POST /api/audio/hook?id&k` | MVSEP's call back |
 
+## Daily chords and reminders
+
+- **10 chords a day** (`/practice/chords`, from the practice screen): the app names a chord, in root position or an inversion; she taps its keys on the keyboard and checks. Right = exactly the chord's notes (any octave, doubling fine) with the inversion's note lowest; a wrong answer marks the wrong keys, names the missing notes and shows and plays the chord. Three levels (major/minor; + 7, maj7, m7; + dim, aug, sus4, m7b5, dim7). The same day and level give the same 10 chords (`src/lib/chordDrill.ts`, unit-tested). The round is saved as a practice session ("🎹 10 אקורדים יומיים", with the score), so it counts towards the daily goal and streak.
+- **Daily reminders** (the practice screen and the end of the chord quiz), the same way as the theory app: one notification at her time, and a second later only if she hasn't reached the day's practice goal. Each phone turns them on for itself (on iPhone only when installed on the home screen). The app's server saves the subscription in `push_subs`; Supabase sends: the pg_cron job `keyboard-reminders` calls the Edge Function `keyboard-reminders` (`supabase/functions/keyboard-reminders`) every 5 minutes, and `kb_push_claim_due` picks who is due. Setup: `supabase/reminders.sql` (already applied), using the theory app's web push keys in Vault. `POST /api/reminders` `{sub, enabled, remind, nudge, tz}`, `POST /api/reminders/test` `{endpoint}`.
+
 ## Improvisation and singing (phase 7)
 
 `/jam` (the 🎤 card on the home screen): she picks a tune and a band generated in the app plays it while she sings and improvises. Free, offline, no recordings needed.
