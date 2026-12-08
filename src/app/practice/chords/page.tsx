@@ -13,7 +13,7 @@ import { btn, Loading, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { loadPiano } from "@/lib/client/score/piano";
 import { playChord, playNote } from "@/lib/client/tones";
-import { checkChord, dailyChords, drillDay, DRILL_TITLE, INVERSION_BASS_HE, INVERSION_HE, LEVELS, voicing, type DrillCheck, type DrillLevel } from "@/lib/chordDrill";
+import { checkChord, dailyChords, drillDay, DRILL_TITLE, INVERSION_HE, LEVELS, voicing, type DrillCheck, type DrillLevel } from "@/lib/chordDrill";
 import type { PracticeSession } from "@/lib/practiceStats";
 
 const LEVEL_KEY = "kp:chord-drill-level";
@@ -136,6 +136,8 @@ export default function ChordDrillPage() {
           <div>היפוך ראשון: הטרצה בבס (C: מי-סול-דו)</div>
           <div>היפוך שני: הקווינטה בבס (C: סול-דו-מי)</div>
           <div>היפוך שלישי (בספטאקורדים): הספטימה בבס</div>
+          <div>בסוס (sus): במקום הטרצה יש סקונדה (sus2) או קוורטה (sus4)</div>
+          <div>⭐ שני האקורדים האחרונים הם אתגר, קצת יותר מסובכים מהרמה</div>
         </div>
         <div className="space-y-2">
           <div className="text-sm text-muted">רמה</div>
@@ -178,6 +180,7 @@ export default function ChordDrillPage() {
           {chords.map((c, i) => (
             <div key={i} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2 ring-1 ring-line">
               <span>{answers[i]?.check.ok ? (answers[i].hint ? "💡" : "✅") : "❌"}</span>
+              {c.challenge && <span title="אתגר">⭐</span>}
               <span className="font-semibold" dir="ltr">
                 {c.symbol}
               </span>
@@ -210,14 +213,15 @@ export default function ChordDrillPage() {
         ))}
       </div>
 
-      <section className="space-y-1 rounded-2xl bg-card p-5 text-center ring-1 ring-line">
+      <section className={`space-y-1 rounded-2xl p-5 text-center ring-1 ${chord.challenge ? "bg-amber-50 ring-amber-300" : "bg-card ring-line"}`}>
+        {chord.challenge && <div className="text-sm font-semibold text-amber-800">⭐ אתגר: קצת יותר מסובך</div>}
         <div className="text-5xl font-bold" dir="ltr">
           {chord.symbol}
         </div>
         <div className="text-lg">{INVERSION_HE[chord.inversion]}</div>
         <div className="text-sm text-muted">
           {chord.kindHe}
-          {chord.inversion ? ` · ${INVERSION_BASS_HE[chord.inversion]}` : ""}
+          {chord.bassHe ? ` · ${chord.bassHe}` : ""}
         </div>
         {hint && !answer && <div className="pt-1 text-[15px]">💡 הצלילים: {chord.names.join(" ")}</div>}
       </section>

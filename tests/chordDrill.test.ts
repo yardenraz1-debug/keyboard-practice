@@ -34,10 +34,24 @@ test("the daily 10 are steady for a day and differ by day and level", () => {
   assert.equal(a.length, 10);
   assert.deepEqual(a.map((c) => c.slash), dailyChords("2026-12-08", 1).map((c) => c.slash));
   assert.notDeepEqual(a.map((c) => c.slash), dailyChords("2026-12-09", 1).map((c) => c.slash));
-  assert.ok(a.every((c) => c.symbol.endsWith("m") || /^[A-G][b#]?$/.test(c.symbol)));
+  assert.ok(a.slice(0, 8).every((c) => c.symbol.endsWith("m") || /^[A-G][b#]?$/.test(c.symbol)));
   assert.equal(new Set(a.map((c) => c.symbol)).size, 10);
-  const inverted = a.filter((c) => c.inversion > 0).length;
+  const inverted = a.slice(0, 8).filter((c) => c.inversion > 0).length;
   assert.ok(inverted >= 2 && inverted <= 8, `${inverted} inverted`);
+  assert.deepEqual(makeChord("D", "sus4", 1).names, ["D", "G", "A"]);
+  assert.equal(makeChord("D", "sus4", 1).bassHe, "הקוורטה בבס");
+  assert.deepEqual(makeChord("C", "sus2", 0).names, ["C", "D", "G"]);
+  for (const day of ["2026-12-08", "2026-12-09", "2026-12-10"]) {
+    for (const lv of [1, 2, 3] as const) {
+      const set = dailyChords(day, lv);
+      assert.equal(set.length, 10);
+      assert.deepEqual(set.map((c) => c.challenge), [...Array(8).fill(false), true, true]);
+      const kinds = set.slice(8).map((c) => c.symbol.slice(c.root.length));
+      assert.notEqual(kinds[0], kinds[1]);
+      if (lv === 1) assert.ok(kinds.every((k) => ["sus4", "sus2", "dim", "aug", "7"].includes(k)), kinds.join());
+      if (lv === 3) assert.ok(set.slice(8).every((c) => c.inversion > 0));
+    }
+  }
   const hard = dailyChords("2026-12-08", 3);
   assert.ok(hard.some((c) => /dim|aug|sus|b5/.test(c.symbol)));
 });
