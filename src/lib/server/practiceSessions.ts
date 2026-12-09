@@ -19,6 +19,7 @@ export async function listSessions(ownerId: string, opts: { days?: number; secti
 
 /** Her pieces (not archived) with their sections, and her songs: what she can pick to practice. */
 export async function practiceItems(ownerId: string): Promise<{ pieces: PlanPiece[]; songs: PlanSong[] }> {
+  const songsQuery = db().from("songs").select("id, title, artist").eq("owner_id", ownerId).order("updated_at", { ascending: false });
   const pieces = must(await db().from("pieces").select("id, title, status").eq("owner_id", ownerId).neq("status", "archived").order("updated_at", { ascending: false })) as Omit<PlanPiece, "sections">[];
   const sections = pieces.length
     ? (must(
@@ -32,7 +33,7 @@ export async function practiceItems(ownerId: string): Promise<{ pieces: PlanPiec
           .order("position"),
       ) as (PlanPiece["sections"][number] & { piece_id: string })[])
     : [];
-  const songs = must(await db().from("songs").select("id, title, artist").eq("owner_id", ownerId).order("updated_at", { ascending: false })) as PlanSong[];
+  const songs = must(await songsQuery) as PlanSong[];
   return { pieces: pieces.map((p) => ({ ...p, sections: sections.filter((s) => s.piece_id === p.id) })), songs };
 }
 
