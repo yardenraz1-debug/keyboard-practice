@@ -80,6 +80,9 @@ function ScaleQuestion({ item, done, onDone }: { item: ScaleItem; done: DrillRes
           <p className="text-sm" dir="ltr">
             {item.names.join(" ")}
           </p>
+          <button className="rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-line" onClick={() => void playSequence([...pressed].sort((a, b) => a - b), 0.3)}>
+            🔊 לשמוע מה שניגנת
+          </button>
         </section>
       ) : (
         <section className="space-y-2 rounded-2xl bg-red-50 p-3 text-[15px] text-red-900">
@@ -95,9 +98,14 @@ function ScaleQuestion({ item, done, onDone }: { item: ScaleItem; done: DrillRes
           <div className="rounded-xl bg-white p-1.5">
             <PianoKeys from={LOW} to={HIGH} marks={right} />
           </div>
-          <button className="rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-line" onClick={() => void playSequence(scaleRun(item), 0.3)}>
-            🔊 לשמוע את הסולם
-          </button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button className="rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-line" onClick={() => void playSequence([...pressed].sort((a, b) => a - b), 0.3)}>
+              🔊 מה שניגנת
+            </button>
+            <button className="rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-line" onClick={() => void playSequence(scaleRun(item), 0.3)}>
+              🔊 הסולם הנכון
+            </button>
+          </div>
         </section>
       )}
     </>

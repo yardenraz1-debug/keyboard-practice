@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { DrillShell, type DrillResult } from "@/components/practice/DrillShell";
 import { btn } from "@/components/ui";
-import { playChord } from "@/lib/client/tones";
+import { playChord, playNote } from "@/lib/client/tones";
 import { INVERSION_HE } from "@/lib/chordDrill";
 import { DRILL_TITLES, EAR_LEVELS, earGuess, earItems, kindName, type EarItem } from "@/lib/drills";
 
@@ -14,6 +14,8 @@ const suffixOf = (it: EarItem) => it.chord.symbol.slice(it.chord.root.length);
 
 function EarQuestion({ item, done, onDone }: { item: EarItem; done: DrillResult | null; onDone: (r: DrillResult) => void }) {
   const [guess, setGuess] = useState<string | null>(null);
+  // Note by note: the next press plays the next note of the chord, from the bottom (then starts over).
+  const [step, setStep] = useState(0);
   useEffect(() => {
     const t = setTimeout(() => void playChord(item.notes, "together"), 250);
     return () => clearTimeout(t);
@@ -38,6 +40,22 @@ function EarQuestion({ item, done, onDone }: { item: EarItem; done: DrillResult 
           <button className={btn.soft} onClick={() => void playChord(item.notes, "arpeggio")}>
             🎵 צליל אחר צליל
           </button>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            className={btn.soft + " flex-1"}
+            onClick={() => {
+              void playNote(item.notes[step % item.notes.length], 1.4);
+              setStep((s) => (s + 1) % item.notes.length);
+            }}
+          >
+            ⏭ הבא: צליל {(step % item.notes.length) + 1} מתוך {item.notes.length}
+          </button>
+          {step > 0 && (
+            <button className="rounded-full px-3 py-2 text-sm text-muted ring-1 ring-line" onClick={() => setStep(0)}>
+              ↺ מההתחלה
+            </button>
+          )}
         </div>
       </section>
       <div className={`grid gap-2 ${item.kinds.length > 6 ? "grid-cols-3" : "grid-cols-2"}`}>
