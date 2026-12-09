@@ -16,6 +16,7 @@ export function TabBar() {
       <div aria-hidden className="h-[calc(env(safe-area-inset-bottom)+4.5rem)] shrink-0" />
       <nav
         aria-label="ניווט ראשי"
+        style={{ viewTransitionName: "tabbar" }}
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-1 bg-card/95 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] shadow-[0_-1px_0_var(--line)] backdrop-blur"
       >
         {TABS.map((t) => {

@@ -5,6 +5,7 @@
 // reached, the section's status and a note for next time.
 
 import Link from "next/link";
+import { Zoom } from "@/components/Zoom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MetronomePanel } from "@/components/MetronomePanel";
 import { RemindersCard } from "@/components/practice/RemindersCard";
@@ -235,7 +236,8 @@ export default function PracticePage() {
             {DRILLS.map((d) => {
               const doneToday = sessions.find((s) => s.title === d.title && drillDay(new Date(s.started_at)) === drillDay());
               return (
-                <Link key={d.href} href={d.href} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-line active:bg-accent-soft">
+                <Zoom key={d.href} href={d.href}>
+                <Link href={d.href} transitionTypes={["nav-zoom"]} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-line active:bg-accent-soft">
                   <span className="text-2xl">{d.icon}</span>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold">{d.name}</div>
@@ -243,6 +245,7 @@ export default function PracticePage() {
                   </div>
                   <span className={`rounded-full px-3 py-1.5 text-sm ${doneToday ? "bg-good-soft" : "bg-accent text-on-accent"}`}>{doneToday ? "✓" : "▶"}</span>
                 </Link>
+                </Zoom>
               );
             })}
           </section>

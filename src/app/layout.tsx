@@ -8,7 +8,7 @@ import { PracticeBar } from "@/components/PracticeBar";
 import { TabBar } from "@/components/TabBar";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { WhatsNew } from "@/components/WhatsNew";
-import { LOOK_SCRIPT, THEME_SCRIPT } from "@/lib/headScripts";
+import { BACK_SCRIPT, LOOK_SCRIPT, THEME_SCRIPT } from "@/lib/headScripts";
 
 // Hebrew fonts, self-hosted by Next.js at build time (work offline later). Each theme picks its own;
 // only the default theme's font is preloaded, the others load when their theme is chosen.
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="he" dir="rtl" data-theme="pastel" suppressHydrationWarning className={`${fredoka.variable} ${heebo.variable} ${frank.variable} ${rubik.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + LOOK_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + LOOK_SCRIPT + BACK_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeWatcher />

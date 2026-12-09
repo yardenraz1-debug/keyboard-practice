@@ -308,43 +308,127 @@ html[data-style="liquid"] .bg-background\/90 {
   background-color: color-mix(in srgb, var(--background) 50%, transparent) !important;
 }
 
-/* Screen transitions (src/app/template.tsx). The page as a whole doesn't crossfade, only the screen.
-   On unless turned off in settings (the app's own switch, not the phone's "less motion"). */
+/* Screen transitions (src/app/template.tsx), like a phone app. On unless turned off in settings (the app's
+   own switch, not the phone's "less motion"). The page as a whole doesn't crossfade: only the screen moves,
+   and the tab bar and practice bar stay on top. */
+:root {
+  --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --nav-time: 420ms;
+}
+/* React shrinks the transition layer to 0x0 while it runs; in a right-to-left page that empty box sits at
+   the right edge, which drew every screen one width off to the right (off screen). Pin it to the left. */
+html::view-transition {
+  left: 0;
+  right: auto;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
 }
+::view-transition-group(tabbar),
+::view-transition-group(practicebar) {
+  z-index: 50;
+}
+/* A screen is see-through (the page colour is on <body>), so give its snapshots the page colour: otherwise
+   the screen underneath shows through the one sliding over it. */
+::view-transition-old(.fwd-in),
+::view-transition-new(.fwd-in),
+::view-transition-old(.fwd-out),
+::view-transition-new(.fwd-out),
+::view-transition-old(.back-in),
+::view-transition-new(.back-in),
+::view-transition-old(.back-out),
+::view-transition-new(.back-out),
+::view-transition-old(.zoom-under),
+::view-transition-image-pair(.zoom) {
+  background-color: var(--background);
+}
 @keyframes kp-fade {
   from { opacity: 0; }
 }
-@keyframes kp-slide {
-  from { transform: translateX(var(--slide-offset)); }
+/* Forward: the new screen slides in over everything from the left (RTL), the old one moves aside and dims. */
+@keyframes kp-push-in {
+  from { transform: translateX(-100%); }
 }
-/* RTL: forward comes in from the left, the old screen leaves to the right. */
-::view-transition-old(.page-forward) {
-  --slide-offset: 30%;
-  animation: 200ms ease-in both kp-fade reverse, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+@keyframes kp-push-out {
+  to { transform: translateX(30%); filter: brightness(0.75); }
 }
-::view-transition-new(.page-forward) {
-  --slide-offset: -30%;
-  animation: 260ms ease-out 60ms both kp-fade, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+/* Back: the screen slides away to the left, the one under it comes back. */
+@keyframes kp-pop-out {
+  to { transform: translateX(-100%); }
 }
-::view-transition-old(.page-back) {
-  --slide-offset: -30%;
-  animation: 200ms ease-in both kp-fade reverse, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+@keyframes kp-pop-in {
+  from { transform: translateX(30%); filter: brightness(0.75); }
 }
-::view-transition-new(.page-back) {
-  --slide-offset: 30%;
-  animation: 260ms ease-out 60ms both kp-fade, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+@keyframes kp-sink {
+  to { transform: scale(0.93); filter: brightness(0.8); opacity: 0.6; }
 }
-::view-transition-old(.page-fade) {
-  animation: 160ms ease-in both kp-fade reverse;
+::view-transition-group(.fwd-in),
+::view-transition-group(.back-out) {
+  z-index: 3;
 }
-::view-transition-new(.page-fade) {
-  animation: 220ms ease-out 60ms both kp-fade;
+::view-transition-new(.fwd-in) {
+  animation: var(--nav-time) var(--nav-ease) both kp-push-in;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
+}
+::view-transition-old(.fwd-out) {
+  animation: var(--nav-time) var(--nav-ease) both kp-push-out;
+}
+::view-transition-old(.back-out) {
+  animation: calc(var(--nav-time) * 0.9) var(--nav-ease) both kp-pop-out;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
+}
+::view-transition-new(.back-in) {
+  animation: calc(var(--nav-time) * 0.9) var(--nav-ease) both kp-pop-in;
+}
+/* The phone's back button (src/lib/headScripts.ts, BACK_SCRIPT marks it): the same screens, the back way. */
+html[data-navdir="back"]::view-transition-group(.fwd-in) {
+  z-index: 1;
+}
+html[data-navdir="back"]::view-transition-group(.fwd-out),
+html[data-navdir="back"]::view-transition-group(.zoom-under) {
+  z-index: 3;
+}
+html[data-navdir="back"]::view-transition-new(.fwd-in) {
+  animation: calc(var(--nav-time) * 0.9) var(--nav-ease) both kp-pop-in;
+  box-shadow: none;
+}
+html[data-navdir="back"]::view-transition-old(.fwd-out),
+html[data-navdir="back"]::view-transition-old(.zoom-under) {
+  animation: calc(var(--nav-time) * 0.9) var(--nav-ease) both kp-pop-out;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.18);
+}
+/* A card growing into its screen (and back): the screen behind sinks a little. */
+::view-transition-old(.zoom-under) {
+  animation: var(--nav-time) var(--nav-ease) both kp-sink;
+}
+::view-transition-group(.zoom) {
+  z-index: 4;
+  animation-duration: var(--nav-time);
+  animation-timing-function: var(--nav-ease);
+}
+::view-transition-image-pair(.zoom) {
+  overflow: hidden;
+  border-radius: 22px;
+}
+/* Both pictures keep the card's width (the screen shows scaled down inside the card, cut at the bottom)
+   and swap quickly at the start, so the growing card is the new screen for most of the way. */
+::view-transition-old(.zoom) {
+  animation: calc(var(--nav-time) * 0.35) ease-out both kp-fade reverse;
+}
+::view-transition-new(.zoom) {
+  animation: calc(var(--nav-time) * 0.35) ease-out both kp-fade;
+}
+/* Tabs: a quick crossfade. */
+::view-transition-old(.tab-out) {
+  animation: 150ms ease-in both kp-fade reverse;
+}
+::view-transition-new(.tab-in) {
+  animation: 200ms ease-out 50ms both kp-fade;
 }
 html[data-motion="off"]::view-transition-group(*),
 html[data-motion="off"]::view-transition-old(*),
-html[data-motion="off"]::view-transition-new(*) {
+html[data-motion="off"]::view-transition-new(*),
+html[data-motion="off"]::view-transition-image-pair(*) {
   animation: none !important;
 }

@@ -4,6 +4,7 @@
 // and the tools. Her songs and pieces have their own tabs.
 
 import Link from "next/link";
+import { Zoom } from "@/components/Zoom";
 import { InstallCard } from "@/components/InstallCard";
 import { TodayCard } from "@/components/practice/TodayCard";
 import { Loading, TopBar } from "@/components/ui";
@@ -41,7 +42,8 @@ export default function Home() {
 
       <TodayCard />
 
-      <Link href="/jam" className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+      <Zoom href="/jam">
+      <Link href="/jam" transitionTypes={["nav-zoom"]} className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-3xl">🎤</div>
         <div className="min-w-0 flex-1">
           <div className="font-semibold">אלתור ושירה</div>
@@ -49,37 +51,48 @@ export default function Home() {
         </div>
         <span className="text-2xl text-muted">‹</span>
       </Link>
+      </Zoom>
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold">כלי לימוד ותרגול</h2>
         <div className="grid grid-cols-2 gap-2">
-          <Link href="/tools/chords" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          <Zoom href="/tools/chords">
+          <Link href="/tools/chords" transitionTypes={["nav-zoom"]} className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🎼</div>
             <div className="mt-1 font-semibold">אקורדים</div>
             <div className="text-sm text-muted">איזה אקורד אני מנגנת, ואיך מנגנים כל אקורד עם אצבוע</div>
           </Link>
-          <Link href="/tools/progression" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          </Zoom>
+          <Zoom href="/tools/progression">
+          <Link href="/tools/progression" transitionTypes={["nav-zoom"]} className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🔀</div>
             <div className="mt-1 font-semibold">מהלך אקורדים</div>
             <div className="text-sm text-muted">מה לנגן אחרי, ב-7 סגנונות, ומהלכים מפורסמים</div>
           </Link>
-          <Link href="/tools/circle" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          </Zoom>
+          <Zoom href="/tools/circle">
+          <Link href="/tools/circle" transitionTypes={["nav-zoom"]} className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🎡</div>
             <div className="mt-1 font-semibold">מעגל הקווינטות</div>
             <div className="text-sm text-muted">סימני מפתח, סולמות קרובים והאקורדים של כל סולם</div>
           </Link>
-          <Link href="/tools/metronome" className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          </Zoom>
+          <Zoom href="/tools/metronome">
+          <Link href="/tools/metronome" transitionTypes={["nav-zoom"]} className="rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🥁</div>
             <div className="mt-1 font-semibold">מטרונום</div>
             <div className="text-sm text-muted">טאפ, חלוקות והגברה הדרגתית עד הטמפו</div>
           </Link>
-          <Link href="/tools/modes" className="col-span-2 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+          </Zoom>
+          <Zoom href="/tools/modes">
+          <Link href="/tools/modes" transitionTypes={["nav-zoom"]} className="col-span-2 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
             <div className="text-3xl">🎶</div>
             <div className="min-w-0">
               <div className="font-semibold">מודוסים וסולמות</div>
               <div className="text-sm text-muted">דורי, מיקסולידי, לידי ועוד: הצלילים, הצבע של כל אחד ולאיזה אקורד הוא מתאים</div>
             </div>
           </Link>
+          </Zoom>
         </div>
       </section>
 

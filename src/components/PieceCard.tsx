@@ -3,6 +3,7 @@
 // A piece in the list: title, composer, and a bar showing its sections by status.
 
 import Link from "next/link";
+import { Zoom } from "@/components/Zoom";
 import { SECTION_STATUSES, type PieceSummary, type SectionStatus } from "@/lib/practice";
 
 const BAR: Record<SectionStatus, string> = {
@@ -25,7 +26,8 @@ export function StatusBar({ counts, total }: { counts: Record<SectionStatus, num
 
 export function PieceCard({ piece, extra }: { piece: PieceSummary; extra?: Omit<React.ComponentProps<"a">, "href" | "className"> }) {
   return (
-    <Link href={`/p/${piece.id}`} {...extra} data-press className="block space-y-2 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
+    <Zoom href={`/p/${piece.id}`}>
+    <Link href={`/p/${piece.id}`} transitionTypes={["nav-zoom"]} {...extra} data-press className="block space-y-2 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
       <div className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-lg font-semibold">{piece.title}</div>
@@ -37,5 +39,6 @@ export function PieceCard({ piece, extra }: { piece: PieceSummary; extra?: Omit<
       </div>
       <StatusBar counts={piece.counts} total={piece.total} />
     </Link>
+    </Zoom>
   );
 }

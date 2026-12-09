@@ -22,7 +22,7 @@ export function PracticeBar() {
   const tabs = showsTabBar(path);
 
   return (
-    <div dir="rtl" className={`pointer-events-none fixed end-3 z-[60] flex flex-col items-end gap-2 ${top ? "top-[calc(env(safe-area-inset-top)+3.75rem)]" : tabs ? "bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]"}`}>
+    <div dir="rtl" style={{ viewTransitionName: "practicebar" }} className={`pointer-events-none fixed end-3 z-[60] flex flex-col items-end gap-2 ${top ? "top-[calc(env(safe-area-inset-top)+3.75rem)]" : tabs ? "bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]"}`}>
       {running && (
         <div className="pointer-events-auto flex items-center overflow-hidden rounded-2xl bg-foreground text-background shadow-lg ring-1 ring-background/20">
           <button onClick={() => router.push("/practice")} className="flex items-center gap-2 py-2.5 ps-3.5 pe-2" aria-label="חזרה לתרגול">

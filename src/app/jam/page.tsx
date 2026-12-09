@@ -4,6 +4,7 @@
 // and tempo on tunes she has changed.
 
 import Link from "next/link";
+import { Zoom } from "@/components/Zoom";
 import { useEffect, useMemo, useState } from "react";
 import { prettyChord } from "@/components/jam/JamParts";
 import { VocalRangeSheet } from "@/components/jam/VocalRangeSheet";
@@ -116,7 +117,8 @@ export default function JamPage() {
           const key = keyAfter(t, mine.steps ?? 0);
           return (
             <li key={t.id}>
-              <Link href={`/jam/${t.id}`} className="flex items-center gap-3 rounded-2xl bg-card p-3.5 ring-1 ring-line active:bg-accent-soft">
+              <Zoom href={`/jam/${t.id}`}>
+              <Link href={`/jam/${t.id}`} transitionTypes={["nav-zoom"]} className="flex items-center gap-3 rounded-2xl bg-card p-3.5 ring-1 ring-line active:bg-accent-soft">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-2xl">{FEEL_ICON[t.feel]}</div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold" dir="auto">
@@ -137,6 +139,7 @@ export default function JamPage() {
                   </div>
                 </div>
               </Link>
+              </Zoom>
             </li>
           );
         })}

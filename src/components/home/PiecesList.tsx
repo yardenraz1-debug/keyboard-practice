@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type SetStateAction, useEffect, useState } from "react";
 import { ActionSheet } from "@/components/ActionSheet";
 import { PieceCard } from "@/components/PieceCard";
 import { UploadScoreButton } from "@/components/score/UploadScoreButton";
@@ -14,9 +14,14 @@ import { api } from "@/lib/client/api";
 import { useLongPress } from "@/lib/client/longPress";
 import { PIECE_LABEL, type PieceStatus, type PieceSummary } from "@/lib/practice";
 
+// Kept while the app is open, so coming back to the tab shows the list at once (then it refreshes).
+let lastPieces: PieceSummary[] | null = null;
+
 export function PiecesList() {
   const router = useRouter();
-  const [pieces, setPieces] = useState<PieceSummary[] | null>(null);
+  const [pieces, setPiecesState] = useState<PieceSummary[] | null>(lastPieces);
+  const setPieces = (v: SetStateAction<PieceSummary[] | null>) =>
+    setPiecesState((cur) => (lastPieces = typeof v === "function" ? v(cur) : v));
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [menu, setMenu] = useState<PieceSummary | null>(null);

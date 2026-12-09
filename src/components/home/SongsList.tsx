@@ -3,8 +3,9 @@
 // "השירים שלי": her songs (chords over lyrics), long press for a menu (open, practice, rename, delete).
 
 import Link from "next/link";
+import { Zoom } from "@/components/Zoom";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type SetStateAction, useEffect, useState } from "react";
 import { ActionSheet } from "@/components/ActionSheet";
 import { field, Loading } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -17,9 +18,14 @@ interface SongItem {
   chords: string[];
 }
 
+// Kept while the app is open, so coming back to the tab shows the list at once (then it refreshes).
+let lastSongs: SongItem[] | null = null;
+
 export function SongsList() {
   const router = useRouter();
-  const [songs, setSongs] = useState<SongItem[] | null>(null);
+  const [songs, setSongsState] = useState<SongItem[] | null>(lastSongs);
+  const setSongs = (v: SetStateAction<SongItem[] | null>) =>
+    setSongsState((cur) => (lastSongs = typeof v === "function" ? v(cur) : v));
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState<SongItem | null>(null);
   const press = useLongPress<SongItem>((s) => setMenu(s));
@@ -44,9 +50,10 @@ export function SongsList() {
         .map((s) => {
         const lp = press(s);
         return (
+        <Zoom key={s.id} href={`/song/${s.id}`}>
         <Link
-          key={s.id}
           href={`/song/${s.id}`}
+          transitionTypes={["nav-zoom"]}
           {...lp.props}
           onClick={(e) => lp.wasLong() && e.preventDefault()}
           data-press
@@ -61,6 +68,7 @@ export function SongsList() {
             </div>
           </div>
         </Link>
+        </Zoom>
         );
       })}
       {songs && songs.length > 0 && <p className="text-center text-xs text-muted">לחיצה ארוכה על שיר: מחיקה, שינוי שם ועוד</p>}
