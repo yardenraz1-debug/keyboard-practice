@@ -13,7 +13,7 @@ export const LEVELS: { level: DrillLevel; name: string; about: string }[] = [
   { level: 3, name: "מתקדם", about: "+ dim, aug, sus4, m7b5, dim7" },
 ];
 
-interface Kind {
+export interface Kind {
   /** Symbol after the root ("" = major). */
   suffix: string;
   /** Semitones above the root, and each tone's degree (0 root, 2 third, 4 fifth, 6 seventh) for spelling. */
@@ -22,7 +22,7 @@ interface Kind {
   he: string;
 }
 
-const KINDS: Kind[] = [
+export const KINDS: Kind[] = [
   { suffix: "", tones: [[0, 0], [4, 2], [7, 4]], level: 1, he: "מז'ור" },
   { suffix: "m", tones: [[0, 0], [3, 2], [7, 4]], level: 1, he: "מינור" },
   { suffix: "7", tones: [[0, 0], [4, 2], [7, 4], [10, 6]], level: 2, he: "דומיננטי" },
@@ -47,7 +47,7 @@ const CHALLENGE: Record<DrillLevel, string[]> = {
 };
 
 /** Roots the way chord sheets write them. */
-const ROOTS: [string, number][] = [
+export const ROOTS: [string, number][] = [
   ["C", 0], ["Db", 1], ["D", 2], ["Eb", 3], ["E", 4], ["F", 5], ["F#", 6], ["G", 7], ["Ab", 8], ["A", 9], ["Bb", 10], ["B", 11],
 ];
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
@@ -98,7 +98,7 @@ export function makeChord(root: string, suffix: string, inversion: number, chall
 }
 
 /** A small seeded random generator (the same seed gives the same quiz). */
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed >>> 0 || 1;
   return () => {
     s ^= s << 13;
@@ -108,7 +108,7 @@ function rng(seed: number) {
   };
 }
 
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;

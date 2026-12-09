@@ -9,7 +9,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MetronomePanel } from "@/components/MetronomePanel";
 import { RemindersCard } from "@/components/practice/RemindersCard";
 import { DayBars, ProgressRing } from "@/components/practice/Stats";
-import { DRILL_TITLE, drillDay } from "@/lib/chordDrill";
+import { drillDay } from "@/lib/chordDrill";
+import { DRILL_TITLES } from "@/lib/drills";
+
+const DRILLS = [
+  { href: "/practice/chords", icon: "🎹", name: "10 אקורדים לנגן", about: "שם של אקורד, עם היפוך או בלי, ומנגנים אותו", title: DRILL_TITLES.chords },
+  { href: "/practice/ear", icon: "👂", name: "זיהוי אקורדים בשמיעה", about: "שומעים אקורד ומזהים את הסוג שלו", title: DRILL_TITLES.ear },
+  { href: "/practice/clef", icon: "🎼", name: "קריאה במפתח פה", about: "תווים על חמשה במפתח הבס, ואומרים מה הם", title: DRILL_TITLES.clef },
+  { href: "/practice/scales", icon: "🎶", name: "סולמות ומודוסים", about: "שם של סולם, ולוחצים על הצלילים שלו", title: DRILL_TITLES.scales },
+];
 import { Sheet } from "@/components/Sheet";
 import { Loading, TopBar, btn, field } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
@@ -112,7 +120,6 @@ export default function PracticePage() {
 
   const sessions = useMemo(() => data?.sessions ?? [], [data]);
   const today = todaySeconds(sessions);
-  const chordsToday = sessions.find((s) => s.title === DRILL_TITLE && drillDay(new Date(s.started_at)) === drillDay()) ?? null;
   const ideas = useMemo(() => (data ? ideasForToday(data.items.pieces, sessions) : []), [data, sessions]);
   const note = useMemo(() => lastNote(sessions), [sessions]);
 
@@ -223,14 +230,22 @@ export default function PracticePage() {
             <span className="text-sm font-normal opacity-90">טיימר בלחיצה אחת, בוחרים מה מתרגלים גם תוך כדי</span>
           </button>
 
-          <Link href="/practice/chords" className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line active:bg-accent-soft">
-            <span className="text-3xl">🎹</span>
-            <div className="min-w-0 flex-1">
-              <div className="font-bold">10 אקורדים יומיים</div>
-              <div className="text-sm text-muted">{chordsToday ? `✓ בוצע היום${chordsToday.note ? ` · ${chordsToday.note}` : ""}` : "שם של אקורד, עם היפוך או בלי, ומנגנים אותו על המקלדת"}</div>
-            </div>
-            <span className={`rounded-full px-3 py-1.5 text-sm ${chordsToday ? "bg-good-soft" : "bg-accent text-on-accent"}`}>{chordsToday ? "✓" : "▶"}</span>
-          </Link>
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold">🧠 תרגולים יומיים</h2>
+            {DRILLS.map((d) => {
+              const doneToday = sessions.find((s) => s.title === d.title && drillDay(new Date(s.started_at)) === drillDay());
+              return (
+                <Link key={d.href} href={d.href} className="flex items-center gap-3 rounded-2xl bg-card p-3 ring-1 ring-line active:bg-accent-soft">
+                  <span className="text-2xl">{d.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold">{d.name}</div>
+                    <div className="truncate text-sm text-muted">{doneToday ? `✓ בוצע היום${doneToday.note ? ` · ${doneToday.note}` : ""}` : d.about}</div>
+                  </div>
+                  <span className={`rounded-full px-3 py-1.5 text-sm ${doneToday ? "bg-good-soft" : "bg-accent text-on-accent"}`}>{doneToday ? "✓" : "▶"}</span>
+                </Link>
+              );
+            })}
+          </section>
 
           {note && (
             <p className="rounded-2xl bg-amber-50 p-3 text-[15px] ring-1 ring-amber-200">
