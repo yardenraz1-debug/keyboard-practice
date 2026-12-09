@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
+import { LookSettings } from "@/components/LookSettings";
 import { ThemePicker } from "@/components/ThemePicker";
 import { btn, field, Loading, TopBar } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
@@ -58,6 +59,8 @@ export default function SettingsPage() {
       </section>
 
       <ThemePicker />
+
+      <LookSettings />
 
       <InstallCard />
 

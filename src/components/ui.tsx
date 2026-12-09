@@ -7,8 +7,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3.5 text-[17px] font-semibold text-on-accent shadow-sm active:scale-[0.98] transition disabled:opacity-50",
-  soft: "inline-flex items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-[16px] font-medium active:scale-[0.98] transition disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-2xl btn-fill-accent px-5 py-3.5 text-[17px] font-semibold text-on-accent shadow-sm active:scale-[0.98] transition disabled:opacity-50",
+  soft: "inline-flex items-center justify-center gap-2 rounded-2xl btn-fill-soft px-4 py-3 text-[16px] font-medium active:scale-[0.98] transition disabled:opacity-50",
   ghost: "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-medium ring-1 ring-line active:bg-accent-soft disabled:opacity-50",
   danger: "inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[16px] font-medium text-red-700 ring-1 ring-red-200 active:bg-red-50 disabled:opacity-50",
 };
@@ -21,7 +21,7 @@ export function TopBar({ back, title, children }: { back?: string; title?: React
   return (
     <header className="sticky top-0 z-20 -mx-4 flex min-h-14 items-center gap-2 bg-background/90 px-4 py-2 backdrop-blur">
       {back && (
-        <Link href={back} aria-label="חזרה" className="flex h-11 w-11 items-center justify-center rounded-full text-2xl active:bg-accent-soft">
+        <Link href={back} transitionTypes={["nav-back"]} aria-label="חזרה" className="flex h-11 w-11 items-center justify-center rounded-full text-2xl active:bg-accent-soft">
           →
         </Link>
       )}

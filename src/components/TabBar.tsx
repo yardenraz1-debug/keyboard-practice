@@ -22,6 +22,7 @@ export function TabBar() {
           const on = t.id === active;
           return (
             <Link
+              transitionTypes={["nav-tab"]}
               key={t.id}
               href={t.href}
               aria-current={on ? "page" : undefined}

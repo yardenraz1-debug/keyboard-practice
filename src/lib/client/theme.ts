@@ -28,7 +28,7 @@ const KEY = "kp:theme";
 export const DEFAULT_THEME: ThemeChoice = "pastel";
 
 /** Runs in <head> before the page paints, so there's no flash of the wrong colours. */
-export const THEME_SCRIPT = `(function(){try{var c=JSON.parse(localStorage.getItem("${KEY}")||'"${DEFAULT_THEME}"');var t=c==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"night":"pastel"):c;var ok={pastel:1,ivory:1,night:1,sage:1,lavender:1};document.documentElement.dataset.theme=ok[t]?t:"pastel";}catch(e){document.documentElement.dataset.theme="pastel";}})();`;
+export { THEME_SCRIPT } from "../headScripts";
 
 export function getThemeChoice(): ThemeChoice {
   try {

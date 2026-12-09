@@ -231,3 +231,63 @@ img {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
   will-change: transform;
 }
+
+/* Buttons: their fill can be see-through (settings: --btn-fill 40%..100%), with a soft blur behind. */
+.btn-fill-accent {
+  background-color: color-mix(in srgb, var(--accent) var(--btn-fill, 100%), transparent);
+}
+.btn-fill-soft {
+  background-color: color-mix(in srgb, var(--accent-soft) var(--btn-fill, 100%), transparent);
+}
+[data-glass] .btn-fill-accent,
+[data-glass] .btn-fill-soft {
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+
+/* Screen transitions (src/app/template.tsx). The page as a whole doesn't crossfade, only the screen. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+@keyframes kp-fade {
+  from { opacity: 0; }
+}
+@keyframes kp-slide {
+  from { transform: translateX(var(--slide-offset)); }
+}
+/* RTL: forward comes in from the left, the old screen leaves to the right. */
+::view-transition-old(.page-forward) {
+  --slide-offset: 70px;
+  animation: 140ms ease-in both kp-fade reverse, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+}
+::view-transition-new(.page-forward) {
+  --slide-offset: -70px;
+  animation: 200ms ease-out 80ms both kp-fade, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+}
+::view-transition-old(.page-back) {
+  --slide-offset: -70px;
+  animation: 140ms ease-in both kp-fade reverse, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+}
+::view-transition-new(.page-back) {
+  --slide-offset: 70px;
+  animation: 200ms ease-out 80ms both kp-fade, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+}
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-in both kp-fade reverse;
+}
+::view-transition-new(.page-fade) {
+  animation: 180ms ease-out 60ms both kp-fade;
+}
+html[data-motion="off"]::view-transition-group(*),
+html[data-motion="off"]::view-transition-old(*),
+html[data-motion="off"]::view-transition-new(*) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
