@@ -7,6 +7,7 @@ import { OfflineSupport } from "@/components/OfflineSupport";
 import { PracticeBar } from "@/components/PracticeBar";
 import { TabBar } from "@/components/TabBar";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
+import { WhatsNew } from "@/components/WhatsNew";
 import { LOOK_SCRIPT, THEME_SCRIPT } from "@/lib/headScripts";
 
 // Hebrew fonts, self-hosted by Next.js at build time (work offline later). Each theme picks its own;
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PracticeBar />
         {children}
         <TabBar />
+        <WhatsNew />
       </body>
     </html>
   );

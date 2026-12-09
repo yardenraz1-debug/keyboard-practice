@@ -232,21 +232,19 @@ img {
   will-change: transform;
 }
 
-/* Buttons: their fill can be see-through (settings "שקוף": --btn-fill 40%..100%), with a soft blur behind. */
+/* Buttons: their fill can be see-through (settings "שקוף": --btn-fill 40%..100%). */
 .btn-fill-accent {
   background-color: color-mix(in srgb, var(--accent) var(--btn-fill, 100%), transparent);
 }
 .btn-fill-soft {
   background-color: color-mix(in srgb, var(--accent-soft) var(--btn-fill, 100%), transparent);
 }
-[data-style="clear"] .btn-fill-accent,
-[data-style="clear"] .btn-fill-soft {
-  -webkit-backdrop-filter: blur(8px) saturate(1.2);
-  backdrop-filter: blur(8px) saturate(1.2);
-}
 
-/* Liquid glass (settings "זכוכית נוזלית"): a soft colour background, and cards, buttons and bars of frosted,
-   see-through glass with a light edge and sheen. --glass-fill is how solid (40%..100%). */
+/* Liquid glass (settings "זכוכית נוזלית"): a soft colour background, and see-through cards, buttons and bars
+   with a light edge and sheen. --glass-fill is how solid (40%..100%).
+   Speed: the background is already soft, so cards and buttons don't blur what's behind them (a live blur on
+   every card is heavy on a phone while scrolling); only the top and bottom bars, which content scrolls
+   under, have a real blur. The background sits on its own layer, so scrolling doesn't repaint it. */
 :root {
   --sheen: 0.5;
   --edge: 0.7;
@@ -266,9 +264,11 @@ html[data-style="liquid"] body {
 html[data-style="liquid"] body::before {
   content: "";
   position: fixed;
-  inset: -10%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
+  transform: translateZ(0);
+  will-change: transform;
   background:
     radial-gradient(45% 35% at 12% 12%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
     radial-gradient(40% 30% at 92% 28%, color-mix(in srgb, var(--good) 28%, transparent), transparent 70%),
@@ -276,37 +276,36 @@ html[data-style="liquid"] body::before {
     radial-gradient(45% 35% at 85% 92%, color-mix(in srgb, var(--good) 22%, transparent), transparent 70%),
     var(--background);
 }
-html[data-style="liquid"] .bg-card,
-html[data-style="liquid"] .bg-card\/95 {
+html[data-style="liquid"] .bg-card {
   background-color: color-mix(in srgb, var(--card) var(--glass-fill, 55%), transparent) !important;
   background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 42%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
   --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
 }
 html[data-style="liquid"] .btn-fill-soft {
   background-color: color-mix(in srgb, var(--accent-soft) var(--glass-fill, 55%), transparent);
   background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 50%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
   --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
 }
 html[data-style="liquid"] .btn-fill-accent,
 html[data-style="liquid"] .bg-accent {
   background-color: color-mix(in srgb, var(--accent) var(--glass-strong, 75%), transparent) !important;
   background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 55%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
   --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 8px rgba(0, 0, 0, 0.1);
   --tw-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 html[data-style="liquid"] .ring-line {
   --tw-ring-color: var(--glass-line) !important;
 }
+/* The bars: the only real blur. */
+html[data-style="liquid"] .bg-background\/90,
+html[data-style="liquid"] .bg-card\/95 {
+  background-color: color-mix(in srgb, var(--card) 50%, transparent) !important;
+  background-image: none;
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
 html[data-style="liquid"] .bg-background\/90 {
-  background-color: color-mix(in srgb, var(--background) 45%, transparent) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background-color: color-mix(in srgb, var(--background) 50%, transparent) !important;
 }
 
 /* Screen transitions (src/app/template.tsx). The page as a whole doesn't crossfade, only the screen.
