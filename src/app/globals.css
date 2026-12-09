@@ -232,20 +232,85 @@ img {
   will-change: transform;
 }
 
-/* Buttons: their fill can be see-through (settings: --btn-fill 40%..100%), with a soft blur behind. */
+/* Buttons: their fill can be see-through (settings "שקוף": --btn-fill 40%..100%), with a soft blur behind. */
 .btn-fill-accent {
   background-color: color-mix(in srgb, var(--accent) var(--btn-fill, 100%), transparent);
 }
 .btn-fill-soft {
   background-color: color-mix(in srgb, var(--accent-soft) var(--btn-fill, 100%), transparent);
 }
-[data-glass] .btn-fill-accent,
-[data-glass] .btn-fill-soft {
+[data-style="clear"] .btn-fill-accent,
+[data-style="clear"] .btn-fill-soft {
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.2);
 }
 
-/* Screen transitions (src/app/template.tsx). The page as a whole doesn't crossfade, only the screen. */
+/* Liquid glass (settings "זכוכית נוזלית"): a soft colour background, and cards, buttons and bars of frosted,
+   see-through glass with a light edge and sheen. --glass-fill is how solid (40%..100%). */
+:root {
+  --sheen: 0.5;
+  --edge: 0.7;
+  --glass-line: rgba(255, 255, 255, 0.55);
+}
+[data-theme="night"] {
+  --sheen: 0.1;
+  --edge: 0.16;
+  --glass-line: rgba(255, 255, 255, 0.12);
+}
+html[data-style="liquid"] {
+  background: var(--background);
+}
+html[data-style="liquid"] body {
+  background: transparent;
+}
+html[data-style="liquid"] body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 35% at 12% 12%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 92% 28%, color-mix(in srgb, var(--good) 28%, transparent), transparent 70%),
+    radial-gradient(55% 40% at 30% 70%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    radial-gradient(45% 35% at 85% 92%, color-mix(in srgb, var(--good) 22%, transparent), transparent 70%),
+    var(--background);
+}
+html[data-style="liquid"] .bg-card,
+html[data-style="liquid"] .bg-card\/95 {
+  background-color: color-mix(in srgb, var(--card) var(--glass-fill, 55%), transparent) !important;
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 42%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
+}
+html[data-style="liquid"] .btn-fill-soft {
+  background-color: color-mix(in srgb, var(--accent-soft) var(--glass-fill, 55%), transparent);
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 50%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
+}
+html[data-style="liquid"] .btn-fill-accent,
+html[data-style="liquid"] .bg-accent {
+  background-color: color-mix(in srgb, var(--accent) var(--glass-strong, 75%), transparent) !important;
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 55%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 8px rgba(0, 0, 0, 0.1);
+  --tw-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+html[data-style="liquid"] .ring-line {
+  --tw-ring-color: var(--glass-line) !important;
+}
+html[data-style="liquid"] .bg-background\/90 {
+  background-color: color-mix(in srgb, var(--background) 45%, transparent) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Screen transitions (src/app/template.tsx). The page as a whole doesn't crossfade, only the screen.
+   On unless turned off in settings (the app's own switch, not the phone's "less motion"). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -258,36 +323,29 @@ img {
 }
 /* RTL: forward comes in from the left, the old screen leaves to the right. */
 ::view-transition-old(.page-forward) {
-  --slide-offset: 70px;
-  animation: 140ms ease-in both kp-fade reverse, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+  --slide-offset: 30%;
+  animation: 200ms ease-in both kp-fade reverse, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
 }
 ::view-transition-new(.page-forward) {
-  --slide-offset: -70px;
-  animation: 200ms ease-out 80ms both kp-fade, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+  --slide-offset: -30%;
+  animation: 260ms ease-out 60ms both kp-fade, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
 }
 ::view-transition-old(.page-back) {
-  --slide-offset: -70px;
-  animation: 140ms ease-in both kp-fade reverse, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
+  --slide-offset: -30%;
+  animation: 200ms ease-in both kp-fade reverse, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide reverse;
 }
 ::view-transition-new(.page-back) {
-  --slide-offset: 70px;
-  animation: 200ms ease-out 80ms both kp-fade, 300ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
+  --slide-offset: 30%;
+  animation: 260ms ease-out 60ms both kp-fade, 340ms cubic-bezier(0.3, 0, 0.2, 1) both kp-slide;
 }
 ::view-transition-old(.page-fade) {
-  animation: 120ms ease-in both kp-fade reverse;
+  animation: 160ms ease-in both kp-fade reverse;
 }
 ::view-transition-new(.page-fade) {
-  animation: 180ms ease-out 60ms both kp-fade;
+  animation: 220ms ease-out 60ms both kp-fade;
 }
 html[data-motion="off"]::view-transition-group(*),
 html[data-motion="off"]::view-transition-old(*),
 html[data-motion="off"]::view-transition-new(*) {
   animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
 }
