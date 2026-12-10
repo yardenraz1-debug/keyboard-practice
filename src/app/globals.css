@@ -297,6 +297,41 @@ html[data-style="liquid"] .bg-accent {
 html[data-style="liquid"] .ring-line:not([class*=" ring-good"], [class*=" ring-red-"], [class*=" ring-accent"]) {
   --tw-ring-color: var(--glass-line) !important;
 }
+/* Right and wrong in glass: the colour itself turns to glass, like the main buttons (see-through, a sheen,
+   a light top edge and a soft glow of its own colour), and the light versions frost like the cards. */
+html[data-style="liquid"] {
+  --glass-red: oklch(63.7% 0.237 25.331);
+}
+html[data-style="liquid"] .bg-good,
+html[data-style="liquid"] .bg-red-500,
+html[data-style="liquid"] .bg-red-400 {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 55%);
+  --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 8px rgba(0, 0, 0, 0.1);
+}
+html[data-style="liquid"] .bg-good {
+  background-color: color-mix(in srgb, var(--good) var(--glass-strong, 75%), transparent) !important;
+  --tw-shadow: 0 8px 22px color-mix(in srgb, var(--good) 30%, transparent);
+}
+html[data-style="liquid"] .bg-red-500,
+html[data-style="liquid"] .bg-red-400 {
+  background-color: color-mix(in srgb, var(--glass-red) var(--glass-strong, 75%), transparent) !important;
+  --tw-shadow: 0 8px 22px color-mix(in srgb, var(--glass-red) 30%, transparent);
+}
+html[data-style="liquid"] .ring-good,
+html[data-style="liquid"] .ring-red-500 {
+  --tw-ring-color: rgba(255, 255, 255, 0.35) !important;
+}
+html[data-style="liquid"] .bg-good-soft,
+html[data-style="liquid"] .bg-red-50 {
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 42%);
+  --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
+}
+html[data-style="liquid"] .bg-good-soft {
+  background-color: color-mix(in srgb, var(--good-soft) var(--glass-fill, 55%), transparent) !important;
+}
+html[data-style="liquid"] .bg-red-50 {
+  background-color: color-mix(in srgb, oklch(97.1% 0.013 17.38) var(--glass-fill, 55%), transparent) !important;
+}
 /* The pressed look of a glass card. */
 html[data-style="liquid"] .bg-card[class*="active:bg-accent-soft"]:active {
   background-color: color-mix(in srgb, var(--accent-soft) 85%, transparent) !important;
