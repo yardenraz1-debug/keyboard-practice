@@ -459,6 +459,48 @@ html[data-navdir="back"]::view-transition-old(.zoom-under) {
 ::view-transition-new(.zoom) {
   animation: calc(var(--nav-time) * 0.35) ease-out both kp-fade;
 }
+/* Glass style: a flat page colour on the moving screens would hide the soft coloured background (they
+   flashed pale while moving). There the screens stay see-through over the real background, which stays
+   still, and the screen underneath is cut off where the one on top covers it (the same easing, so the edges
+   meet), so one never shows through the other. The growing card is frosted glass. */
+@keyframes kp-push-out-cut {
+  to { transform: translateX(30%); filter: brightness(0.75); clip-path: inset(0 0 0 70%); }
+}
+@keyframes kp-pop-in-cut {
+  from { transform: translateX(30%); filter: brightness(0.75); clip-path: inset(0 0 0 70%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+html[data-style="liquid"]::view-transition-old(.fwd-in),
+html[data-style="liquid"]::view-transition-new(.fwd-in),
+html[data-style="liquid"]::view-transition-old(.fwd-out),
+html[data-style="liquid"]::view-transition-new(.fwd-out),
+html[data-style="liquid"]::view-transition-old(.back-in),
+html[data-style="liquid"]::view-transition-new(.back-in),
+html[data-style="liquid"]::view-transition-old(.back-out),
+html[data-style="liquid"]::view-transition-new(.back-out),
+html[data-style="liquid"]::view-transition-old(.zoom-under) {
+  background: none;
+}
+html[data-style="liquid"]::view-transition-old(.fwd-out) {
+  animation-name: kp-push-out-cut;
+}
+html[data-style="liquid"]::view-transition-new(.back-in),
+html[data-style="liquid"][data-navdir="back"]::view-transition-new(.fwd-in) {
+  animation-name: kp-pop-in-cut;
+}
+html[data-style="liquid"][data-navdir="back"]::view-transition-old(.fwd-out) {
+  animation-name: kp-pop-out;
+}
+html[data-style="liquid"]::view-transition-new(.fwd-in),
+html[data-style="liquid"]::view-transition-old(.back-out),
+html[data-style="liquid"][data-navdir="back"]::view-transition-old(.fwd-out) {
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.1);
+}
+html[data-style="liquid"]::view-transition-image-pair(.zoom) {
+  background-color: color-mix(in srgb, var(--background) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
 /* Tabs: a quick crossfade. */
 ::view-transition-old(.tab-out) {
   animation: 150ms ease-in both kp-fade reverse;
