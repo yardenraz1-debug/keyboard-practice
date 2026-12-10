@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Frank_Ruhl_Libre, Fredoka, Heebo, Rubik } from "next/font/google";
 import "./globals.css";
 import { AudioUnlock } from "@/components/AudioUnlock";
@@ -43,7 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OfflineSupport />
         <NoBrowserMenu />
         <PracticeBar />
-        {children}
+        {/* Screens wait for their data while she moves to them (useApi.ts); this boundary is only a safety net
+            (it never shows during a move, as it is already on screen). */}
+        <Suspense fallback={null}>{children}</Suspense>
         <TabBar />
         <WhatsNew />
       </body>

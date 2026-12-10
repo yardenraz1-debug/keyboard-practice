@@ -25,6 +25,7 @@ import { api, ApiError } from "@/lib/client/api";
 import { useMetronome } from "@/lib/client/metronome";
 import { clearPractice, elapsedSeconds, getRunning, pausePractice, resumePractice, setPracticeTarget, startPractice, useRunning, useTick, type Running } from "@/lib/client/practiceTimer";
 import { useMe } from "@/lib/client/useMe";
+import { useApi } from "@/lib/client/useApi";
 import { SECTION_LABEL, SECTION_STATUSES, SECTION_STYLE, type SectionStatus } from "@/lib/practice";
 import {
   clock,
@@ -77,20 +78,12 @@ export default function PracticePage() {
   const running = useRunning();
   useTick(!!running?.since);
   const m = useMetronome();
-  const [data, setData] = useState<PracticeData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, reload } = useApi<PracticeData>("/api/practice");
   const [picking, setPicking] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [done, setDone] = useState<{ seconds: number; title: string | null } | null>(null);
 
-  const load = useCallback(() => {
-    api<PracticeData>("/api/practice")
-      .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "שגיאה"));
-  }, []);
-  useEffect(() => {
-    if (me) load();
-  }, [me, load]);
+  const load = useCallback(() => void reload(), [reload]);
 
   const begin = useCallback(
     (t: Target | null) => {

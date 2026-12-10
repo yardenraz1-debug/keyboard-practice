@@ -11,6 +11,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Sheet } from "@/components/Sheet";
 import { ChordKeys } from "@/components/song/ChordKeys";
 import { btn, field, Loading } from "@/components/ui";
+import { useApi } from "@/lib/client/useApi";
 import { api, ApiError } from "@/lib/client/api";
 import { SongPlayer } from "@/lib/client/songPlayer";
 import { chordNoteNames, chordSequence, chordsUsed, mapChords, simplifyChord, songKey, songLines, transposeChord, flatsAfter } from "@/lib/chords";
@@ -46,29 +47,33 @@ function useWakeLock(on: boolean) {
 export default function SongPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [song, setSong] = useState<Song | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [transpose, setTranspose] = useState(0);
-  const [simple, setSimple] = useState(false);
-  const [fontSize, setFontSize] = useState(18);
+  // Kept while the app is open, and there before the screen slides in (useApi.ts).
+  const loaded = useApi<{ song: Song }>(`/api/songs/${id}`);
+  const song = loaded.data?.song ?? null;
+  const error = loaded.error;
+  const setSong = (x: Song) => loaded.mutate({ song: x });
+  const first = song?.settings;
+  const [transpose, setTranspose] = useState(first?.transpose ?? 0);
+  const [simple, setSimple] = useState(!!first?.simple);
+  const [fontSize, setFontSize] = useState(first?.fontSize ?? 18);
   const [showChords, setShowChords] = useState(true);
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [scrolling, setScrolling] = useState(false);
-  const [scrollSpeed, setScrollSpeed] = useState(3);
+  const [scrollSpeed, setScrollSpeed] = useState(first?.scrollSpeed ?? 3);
   const scroller = useRef<HTMLElement>(null);
 
+  // When the song arrives after the screen opened (the app's first screen, or a slow line): its saved
+  // settings, once.
+  const settled = useRef(!!song);
   useEffect(() => {
-    api<{ song: Song }>(`/api/songs/${id}`)
-      .then(({ song }) => {
-        setSong(song);
-        setTranspose(song.settings.transpose ?? 0);
-        setSimple(!!song.settings.simple);
-        setFontSize(song.settings.fontSize ?? 18);
-        setScrollSpeed(song.settings.scrollSpeed ?? 3);
-      })
-      .catch((e) => setError(e instanceof ApiError ? e.message : "שגיאה"));
-  }, [id]);
+    if (!song || settled.current) return;
+    settled.current = true;
+    setTranspose(song.settings.transpose ?? 0);
+    setSimple(!!song.settings.simple);
+    setFontSize(song.settings.fontSize ?? 18);
+    setScrollSpeed(song.settings.scrollSpeed ?? 3);
+  }, [song]);
 
   // The song as shown: moved to the chosen key, chords simplified if chosen.
   const shown = useMemo(() => {

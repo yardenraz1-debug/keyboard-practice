@@ -4,9 +4,8 @@
 // the week, the note from last time and one idea for today.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { DayBars, ProgressRing } from "./Stats";
-import { api } from "@/lib/client/api";
+import { useApi } from "@/lib/client/useApi";
 import { elapsedSeconds, useRunning, useTick } from "@/lib/client/practiceTimer";
 import { clock, ideasForToday, lastDays, lastNote, minutesText, streak, todaySeconds, type PlanPiece, type PracticeSession } from "@/lib/practiceStats";
 
@@ -19,12 +18,7 @@ interface Data {
 export function TodayCard() {
   const running = useRunning();
   useTick(!!running?.since);
-  const [data, setData] = useState<Data | null>(null);
-  useEffect(() => {
-    api<Data>("/api/practice")
-      .then(setData)
-      .catch(() => setData({ sessions: [], goal: 15, items: { pieces: [] } }));
-  }, []);
+  const { data } = useApi<Data>("/api/practice");
 
   const sessions = data?.sessions ?? [];
   const goal = data?.goal ?? 15;

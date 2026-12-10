@@ -19,7 +19,9 @@ const EXIT = { "nav-back": "back-out", "nav-tab": "tab-out", "nav-zoom": "zoom-u
 export default function Template({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return (
-    <ViewTransition name={zoomName(path)} share="zoom" enter={ENTER} exit={EXIT} default="none">
+    // Keyed by the whole address: Next.js keeps this template when only a deeper part changes (/practice ->
+    // /practice/chords), which would move nothing; a new key makes it a screen change too.
+    <ViewTransition key={path} name={zoomName(path)} share="zoom" enter={ENTER} exit={EXIT} default="none">
       <div className="flex flex-1 flex-col">{children}</div>
     </ViewTransition>
   );

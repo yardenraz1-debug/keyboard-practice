@@ -12,17 +12,17 @@ import { UploadScoreButton } from "@/components/score/UploadScoreButton";
 import { btn, Loading } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useLongPress } from "@/lib/client/longPress";
+import { useApi } from "@/lib/client/useApi";
 import { PIECE_LABEL, type PieceStatus, type PieceSummary } from "@/lib/practice";
-
-// Kept while the app is open, so coming back to the tab shows the list at once (then it refreshes).
-let lastPieces: PieceSummary[] | null = null;
 
 export function PiecesList() {
   const router = useRouter();
-  const [pieces, setPiecesState] = useState<PieceSummary[] | null>(lastPieces);
+  // Kept while the app is open (useApi.ts): the tab opens with the list in it.
+  const list = useApi<{ pieces: PieceSummary[] }>("/api/pieces");
+  const pieces = list.data?.pieces ?? null;
+  const { error, mutate, reload } = list;
   const setPieces = (v: SetStateAction<PieceSummary[] | null>) =>
-    setPiecesState((cur) => (lastPieces = typeof v === "function" ? v(cur) : v));
-  const [error, setError] = useState<string | null>(null);
+    mutate((cur) => ({ pieces: (typeof v === "function" ? v(cur?.pieces ?? null) : v) ?? [] }));
   const [showArchived, setShowArchived] = useState(false);
   const [menu, setMenu] = useState<PieceSummary | null>(null);
   const [songsAtWork, setSongsAtWork] = useState<{ id: string; title: string | null }[]>([]);
@@ -38,13 +38,10 @@ export function PiecesList() {
       .then((r) => {
         setSongsAtWork(r.scans.filter((x) => x.status === "queued" || x.status === "saving"));
         if (r.scans.some((x) => x.status === "done" && Date.now() - new Date(x.createdAt).getTime() < 86400_000))
-          api<{ pieces: PieceSummary[] }>("/api/pieces").then((p) => setPieces(p.pieces)).catch(() => undefined);
+          void reload();
       })
       .catch(() => undefined);
-    api<{ pieces: PieceSummary[] }>("/api/pieces")
-      .then((r) => setPieces(r.pieces))
-      .catch((e) => setError((e as Error).message));
-  }, []);
+  }, [reload]);
 
   if (error) return <p className="rounded-xl bg-red-50 p-3 text-center text-red-800">{error}</p>;
   if (!pieces) return <Loading />;

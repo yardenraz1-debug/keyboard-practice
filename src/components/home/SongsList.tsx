@@ -5,11 +5,12 @@
 import Link from "next/link";
 import { Zoom } from "@/components/Zoom";
 import { useRouter } from "next/navigation";
-import { type SetStateAction, useEffect, useState } from "react";
+import { type SetStateAction, useState } from "react";
 import { ActionSheet } from "@/components/ActionSheet";
 import { field, Loading } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useLongPress } from "@/lib/client/longPress";
+import { useApi } from "@/lib/client/useApi";
 
 interface SongItem {
   id: string;
@@ -18,22 +19,16 @@ interface SongItem {
   chords: string[];
 }
 
-// Kept while the app is open, so coming back to the tab shows the list at once (then it refreshes).
-let lastSongs: SongItem[] | null = null;
-
 export function SongsList() {
   const router = useRouter();
-  const [songs, setSongsState] = useState<SongItem[] | null>(lastSongs);
+  // Kept while the app is open (useApi.ts): the tab opens with the list in it.
+  const list = useApi<{ songs: SongItem[] }>("/api/songs");
+  const songs = list.data?.songs ?? (list.error ? [] : null);
   const setSongs = (v: SetStateAction<SongItem[] | null>) =>
-    setSongsState((cur) => (lastSongs = typeof v === "function" ? v(cur) : v));
+    list.mutate((cur) => ({ songs: (typeof v === "function" ? v(cur?.songs ?? null) : v) ?? [] }));
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState<SongItem | null>(null);
   const press = useLongPress<SongItem>((s) => setMenu(s));
-  useEffect(() => {
-    api<{ songs: SongItem[] }>("/api/songs")
-      .then((r) => setSongs(r.songs))
-      .catch(() => setSongs([]));
-  }, []);
   return (
     <section className="space-y-3">
       {songs?.length === 0 && (

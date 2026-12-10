@@ -11,11 +11,17 @@ export class ApiError extends Error {
   }
 }
 
+// When the app last changed something on the server: screens refresh their kept data after it (useApi.ts).
+let changed = 0;
+export const lastChange = () => changed;
+
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const method = init?.method ?? (init?.body !== undefined ? "POST" : "GET");
+  if (method !== "GET") changed = Date.now();
   let res: Response;
   try {
     res = await fetch(path, {
-      method: init?.method ?? (init?.body !== undefined ? "POST" : "GET"),
+      method,
       headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",

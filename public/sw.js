@@ -1,7 +1,7 @@
 // Service worker: lets the installed app open fast and show its screens without internet.
 // Screens: network first, saved copy when offline. App code and icons: saved copy first.
 // API answers are never cached here (practice data always comes from the server).
-const VERSION = "kp-v5";
+const VERSION = "kp-v6";
 const SHELL = ["/", "/login", "/settings", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {

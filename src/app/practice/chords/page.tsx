@@ -11,6 +11,7 @@ import { RemindersCard } from "@/components/practice/RemindersCard";
 import { PianoKeys, type KeyMark } from "@/components/tools/PianoKeys";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { useApi, useStored } from "@/lib/client/useApi";
 import { loadPiano } from "@/lib/client/score/piano";
 import { playChord, playNote } from "@/lib/client/tones";
 import { checkChord, dailyChords, drillDay, DRILL_TITLE, INVERSION_HE, LEVELS, voicing, type DrillCheck, type DrillLevel } from "@/lib/chordDrill";
@@ -29,8 +30,17 @@ interface Answer {
 }
 
 export default function ChordDrillPage() {
-  const [level, setLevel] = useState<DrillLevel | null>(null);
-  const [todayDone, setTodayDone] = useState<PracticeSession | null | undefined>(undefined);
+  // The level she picked last time, and whether today's round is done: both there on the first render when
+  // she opens the drill (so the screen slides in ready, useApi.ts).
+  const stored = useStored(LEVEL_KEY);
+  const [picked, setLevel] = useState<DrillLevel | null>(null);
+  const level: DrillLevel | null = picked ?? (stored === undefined ? null : stored === "2" ? 2 : stored === "3" ? 3 : 1);
+  const practice = useApi<{ sessions: PracticeSession[] }>("/api/practice");
+  const todayDone = practice.data
+    ? (practice.data.sessions.find((s) => s.title === DRILL_TITLE && drillDay(new Date(s.started_at)) === drillDay()) ?? null)
+    : practice.error
+      ? null
+      : undefined;
   const [started, setStarted] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [pressed, setPressed] = useState<number[]>([]);
@@ -42,12 +52,6 @@ export default function ChordDrillPage() {
   const savedOnce = useRef(false);
 
   useEffect(() => {
-    const v = Number(localStorage.getItem(LEVEL_KEY));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLevel(v === 2 || v === 3 ? v : 1);
-    api<{ sessions: PracticeSession[] }>("/api/practice")
-      .then((r) => setTodayDone(r.sessions.find((s) => s.title === DRILL_TITLE && drillDay(new Date(s.started_at)) === drillDay()) ?? null))
-      .catch(() => setTodayDone(null));
     void loadPiano();
   }, []);
 

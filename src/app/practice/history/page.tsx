@@ -3,11 +3,12 @@
 // Practice history: the daily goal, totals and streak, the last two weeks, tempo progress per section,
 // and every session (long press to delete one).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActionSheet } from "@/components/ActionSheet";
 import { DayBars, Spark } from "@/components/practice/Stats";
 import { Loading, TopBar } from "@/components/ui";
-import { api, ApiError } from "@/lib/client/api";
+import { useApi } from "@/lib/client/useApi";
+import { api } from "@/lib/client/api";
 import { useLongPress } from "@/lib/client/longPress";
 import { useMe } from "@/lib/client/useMe";
 import { dayKey, dayLabel, lastDays, minutesText, streak, tempoHistory, type PlanPiece, type PracticeSession } from "@/lib/practiceStats";
@@ -22,19 +23,10 @@ const GOALS = [10, 15, 20, 30, 45, 60];
 
 export default function HistoryPage() {
   const { me, error: meError } = useMe();
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, mutate: setData } = useApi<Data>("/api/practice");
   const [menu, setMenu] = useState<PracticeSession | null>(null);
   const press = useLongPress<PracticeSession>((s) => setMenu(s));
 
-  const load = useCallback(() => {
-    api<Data>("/api/practice")
-      .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "שגיאה"));
-  }, []);
-  useEffect(() => {
-    if (me) load();
-  }, [me, load]);
 
   const sessions = useMemo(() => data?.sessions ?? [], [data]);
   const groups = useMemo(() => {
@@ -66,7 +58,7 @@ export default function HistoryPage() {
 
   async function setGoal(minutes: number) {
     const r = await api<{ goal: number }>("/api/practice/goal", { method: "PATCH", body: { minutes } });
-    setData((d) => (d ? { ...d, goal: r.goal } : d));
+    setData((d) => ({ ...d!, goal: r.goal }));
   }
 
   return (
@@ -166,7 +158,7 @@ export default function HistoryPage() {
               danger: "למחוק את התרגול הזה מההיסטוריה?",
               onSelect: async () => {
                 await api(`/api/practice/${menu.id}`, { method: "DELETE" });
-                setData((d) => (d ? { ...d, sessions: d.sessions.filter((x) => x.id !== menu.id) } : d));
+                setData((d) => ({ ...d!, sessions: d!.sessions.filter((x) => x.id !== menu.id) }));
               },
             },
           ]}

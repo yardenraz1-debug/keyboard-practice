@@ -1,27 +1,15 @@
 "use client";
-// Load who is signed in; send the phone to /login when it isn't.
+// Load who is signed in; send the phone to /login when it isn't. Kept while the app is open (useApi.ts).
 
-import { useEffect, useState } from "react";
-import { api, type Me } from "./api";
-
-// The last answer, kept while the app is open: a screen shows at once when she comes back to it (and the
-// screen transition shows the real screen, not a spinner), then refreshes.
-let last: Me | null = null;
+import { useEffect } from "react";
+import type { Me } from "./api";
+import { useApi } from "./useApi";
 
 export function useMe() {
-  const [me, setMeState] = useState<Me | null>(last);
-  const setMe = (m: Me | null) => {
-    last = m;
-    setMeState(m);
-  };
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, mutate } = useApi<Me>("/api/me");
+  const out = !!data && (!data.configured || !data.user);
   useEffect(() => {
-    api<Me>("/api/me")
-      .then((m) => {
-        if (!m.configured || !m.user) location.replace(`/login?next=${encodeURIComponent(location.pathname)}`);
-        else setMe(m);
-      })
-      .catch((e) => setError((e as Error).message));
-  }, []);
-  return { me, setMe, error };
+    if (out) location.replace(`/login?next=${encodeURIComponent(location.pathname)}`);
+  }, [out]);
+  return { me: data && !out ? data : null, setMe: mutate as (m: Me) => void, error };
 }

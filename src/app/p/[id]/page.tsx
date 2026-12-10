@@ -3,7 +3,7 @@
 // A piece: its sections with status and target tempo. Tap a section to change it.
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActionSheet } from "@/components/ActionSheet";
 import { AddSectionsSheet } from "@/components/AddSectionsSheet";
 import { StatusBar } from "@/components/PieceCard";
@@ -11,27 +11,25 @@ import { PieceSheet } from "@/components/PieceSheet";
 import { PieceScores } from "@/components/score/PieceScores";
 import { SectionSheet } from "@/components/SectionSheet";
 import { btn, Loading, TopBar } from "@/components/ui";
-import { api, ApiError } from "@/lib/client/api";
+import { useApi } from "@/lib/client/useApi";
+import { api } from "@/lib/client/api";
 import { useLongPress } from "@/lib/client/longPress";
 import { PIECE_LABEL, SECTION_LABEL, SECTION_STATUSES, SECTION_STYLE, emptyCounts, type PieceWithSections, type Section } from "@/lib/practice";
 
 export default function PiecePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [piece, setPiece] = useState<PieceWithSections | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept while the app is open, and there before the screen slides in (useApi.ts).
+  const loaded = useApi<{ piece: PieceWithSections }>(`/api/pieces/${id}`);
+  const piece = loaded.data?.piece ?? null;
+  const error = loaded.error;
+  const setPiece = (p: PieceWithSections) => loaded.mutate({ piece: p });
   const [openSection, setOpenSection] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [menu, setMenu] = useState<Section | null>(null);
   const press = useLongPress<Section>((s) => !ordering && setMenu(s));
-
-  useEffect(() => {
-    api<{ piece: PieceWithSections }>(`/api/pieces/${id}`)
-      .then((r) => setPiece(r.piece))
-      .catch((e) => setError(e instanceof ApiError ? e.message : "שגיאה"));
-  }, [id]);
 
   if (error)
     return (
@@ -58,8 +56,9 @@ export default function PiecePage() {
     try {
       const r = await api<{ piece: PieceWithSections }>(`/api/pieces/${piece.id}/sections/order`, { body: { ids } });
       setPiece(r.piece);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "שגיאה");
+    } catch {
+      // Not saved: show the order as it is on the server.
+      void loaded.reload();
     }
   }
 

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { btn, Loading, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { useApi, useStored } from "@/lib/client/useApi";
 import { loadPiano } from "@/lib/client/score/piano";
 import { drillDay, type DrillLevel } from "@/lib/chordDrill";
 import type { PracticeSession } from "@/lib/practiceStats";
@@ -30,8 +31,17 @@ export interface DrillShellProps<T> {
 }
 
 export function DrillShell<T>({ title, sessionTitle, levelKey, levels, intro, makeItems, question, row, play }: DrillShellProps<T>) {
-  const [level, setLevel] = useState<DrillLevel | null>(null);
-  const [todayDone, setTodayDone] = useState<PracticeSession | null | undefined>(undefined);
+  // The level she picked last time, and whether today's round is done: both there on the first render when
+  // she opens the drill (so the screen slides in ready, useApi.ts).
+  const stored = useStored(levelKey);
+  const [picked, setLevel] = useState<DrillLevel | null>(null);
+  const level: DrillLevel | null = picked ?? (stored === undefined ? null : stored === "2" ? 2 : stored === "3" ? 3 : 1);
+  const practice = useApi<{ sessions: PracticeSession[] }>("/api/practice");
+  const todayDone = practice.data
+    ? (practice.data.sessions.find((s) => s.title === sessionTitle && drillDay(new Date(s.started_at)) === drillDay()) ?? null)
+    : practice.error
+      ? null
+      : undefined;
   const [started, setStarted] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<DrillResult[]>([]);
@@ -41,14 +51,8 @@ export function DrillShell<T>({ title, sessionTitle, levelKey, levels, intro, ma
   const savedOnce = useRef(false);
 
   useEffect(() => {
-    const v = Number(localStorage.getItem(levelKey));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLevel(v === 2 || v === 3 ? v : 1);
-    api<{ sessions: PracticeSession[] }>("/api/practice")
-      .then((r) => setTodayDone(r.sessions.find((s) => s.title === sessionTitle && drillDay(new Date(s.started_at)) === drillDay()) ?? null))
-      .catch(() => setTodayDone(null));
     void loadPiano();
-  }, [levelKey, sessionTitle]);
+  }, []);
 
   const finished = started !== null && items.length > 0 && index >= items.length;
   const score = results.reduce((s, r) => s + r.score, 0);
