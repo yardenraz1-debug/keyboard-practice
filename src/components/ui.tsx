@@ -2,6 +2,7 @@
 
 // Shared screen pieces: top bar, buttons, segmented tabs, install prompt.
 
+import { markReturn } from "@/lib/client/scrollMemory";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -21,7 +22,7 @@ export function TopBar({ back, title, children }: { back?: string; title?: React
   return (
     <header className="sticky top-0 z-20 -mx-4 flex min-h-14 items-center gap-2 bg-background/90 px-4 py-2 backdrop-blur">
       {back && (
-        <Link href={back} transitionTypes={["nav-back"]} aria-label="חזרה" className="flex h-11 w-11 items-center justify-center rounded-full text-2xl active:bg-accent-soft">
+        <Link href={back} transitionTypes={["nav-back"]} scroll={false} onClick={() => markReturn("back")} aria-label="חזרה" className="flex h-11 w-11 items-center justify-center rounded-full text-2xl active:bg-accent-soft">
           →
         </Link>
       )}

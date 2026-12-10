@@ -3,6 +3,7 @@
 // Bottom tabs: כלים, השירים שלי, היצירות שלי. Shown on the main screens; a spacer keeps the content
 // above it. Icons are grey on the tabs that aren't open, like the theory app.
 
+import { markReturn } from "@/lib/client/scrollMemory";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { showsTabBar, TABS, tabOf } from "@/lib/client/tabs";
@@ -24,6 +25,8 @@ export function TabBar() {
           return (
             <Link
               transitionTypes={["nav-tab"]}
+              scroll={false}
+              onClick={() => markReturn("tab")}
               key={t.id}
               href={t.href}
               aria-current={on ? "page" : undefined}

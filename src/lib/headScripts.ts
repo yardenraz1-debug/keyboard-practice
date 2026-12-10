@@ -8,5 +8,6 @@ export const LOOK_SCRIPT = `(function(){try{var l=JSON.parse(localStorage.getIte
 // "popstate" event at once, without a screen transition, so it would just jump. This listener runs before
 // Next's (it is added before the app starts), marks the step as "back" (globals.css slides the screens the
 // back way) and hands the same event to Next a moment later, where it gets the transition. The mark is
-// cleared on the next tap.
-export const BACK_SCRIPT = `(function(){var d=document.documentElement,passing=false;addEventListener("popstate",function(e){if(passing||d.dataset.motion==="off"||!document.startViewTransition)return;e.stopImmediatePropagation();d.dataset.navdir="back";var st=e.state;setTimeout(function(){passing=true;try{dispatchEvent(new PopStateEvent("popstate",{state:st}));}finally{passing=false;}},0);},true);addEventListener("pointerdown",function(){delete d.dataset.navdir;},true);})();`;
+// cleared on the next tap. The app puts each screen's scroll back itself (scrollMemory.ts), so the browser's
+// own scroll restoring is off.
+export const BACK_SCRIPT = `(function(){var d=document.documentElement,passing=false;try{history.scrollRestoration="manual";}catch(x){}addEventListener("popstate",function(e){if(passing||d.dataset.motion==="off"||!document.startViewTransition)return;e.stopImmediatePropagation();d.dataset.navdir="back";var st=e.state;setTimeout(function(){passing=true;try{dispatchEvent(new PopStateEvent("popstate",{state:st}));}finally{passing=false;}},0);},true);addEventListener("pointerdown",function(){delete d.dataset.navdir;},true);})();`;
