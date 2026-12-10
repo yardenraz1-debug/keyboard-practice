@@ -276,7 +276,8 @@ html[data-style="liquid"] body::before {
     radial-gradient(45% 35% at 85% 92%, color-mix(in srgb, var(--good) 22%, transparent), transparent 70%),
     var(--background);
 }
-html[data-style="liquid"] .bg-card {
+/* A card that also carries a colour of its own (a right or wrong answer, a choice) keeps that colour. */
+html[data-style="liquid"] .bg-card:not([class*=" bg-good"], [class*=" bg-red-"], [class*=" bg-accent"], [class*=" bg-amber-"]) {
   background-color: color-mix(in srgb, var(--card) var(--glass-fill, 55%), transparent) !important;
   background-image: linear-gradient(150deg, rgba(255, 255, 255, var(--sheen)) 0%, rgba(255, 255, 255, 0) 42%);
   --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--edge));
@@ -293,8 +294,12 @@ html[data-style="liquid"] .bg-accent {
   --tw-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 8px rgba(0, 0, 0, 0.1);
   --tw-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent);
 }
-html[data-style="liquid"] .ring-line {
+html[data-style="liquid"] .ring-line:not([class*=" ring-good"], [class*=" ring-red-"], [class*=" ring-accent"]) {
   --tw-ring-color: var(--glass-line) !important;
+}
+/* The pressed look of a glass card. */
+html[data-style="liquid"] .bg-card[class*="active:bg-accent-soft"]:active {
+  background-color: color-mix(in srgb, var(--accent-soft) 85%, transparent) !important;
 }
 /* The bars: the only real blur. */
 html[data-style="liquid"] .bg-background\/90,

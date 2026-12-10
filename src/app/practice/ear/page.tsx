@@ -60,9 +60,16 @@ function EarQuestion({ item, done, onDone }: { item: EarItem; done: DrillResult 
       </section>
       <div className={`grid gap-2 ${item.kinds.length > 6 ? "grid-cols-3" : "grid-cols-2"}`}>
         {item.kinds.map((k) => {
-          const state = !done ? "" : k === right ? "bg-good text-on-good ring-good" : k === guess ? "bg-red-500 text-white ring-red-500" : "opacity-50";
+          // The card look only while she chooses: with it, the glass style would cover the green and red.
+          const state = !done
+            ? "bg-card ring-line active:bg-accent-soft"
+            : k === right
+              ? "bg-good text-on-good ring-good"
+              : k === guess
+                ? "bg-red-500 text-white ring-red-500"
+                : "bg-card ring-line opacity-50";
           return (
-            <button key={k} disabled={!!done} onClick={() => pick(k)} className={`rounded-2xl bg-card px-2 py-3 text-[15px] font-semibold ring-1 ring-line transition ${state}`} dir="auto">
+            <button key={k} disabled={!!done} onClick={() => pick(k)} className={`rounded-2xl px-2 py-3 text-[15px] font-semibold ring-1 transition ${state}`} dir="auto">
               {kindName(k)}
             </button>
           );
