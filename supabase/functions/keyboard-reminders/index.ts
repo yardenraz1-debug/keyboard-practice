@@ -1,6 +1,6 @@
 // Keyboard app reminders. Called only from the database, with the shared secret:
 // 1. The scheduler, every 5 minutes: sends the reminders that are due
-//    (kb_push_claim_due decides who and marks them as handled).
+//    (kb_push_claim_due_v2 decides who and marks them as handled).
 // 2. kb_push_request_test (the app's server checked who asks): one test notification.
 // Authentication is the secret header, so JWT checking is off. Deployed as Edge Function "keyboard-reminders".
 
@@ -33,23 +33,27 @@ async function getConfig() {
   return config!;
 }
 
-function message(kind: string, done: number, goal: number, chords: boolean) {
+function message(kind: string, done: number, goal: number, prior?: string) {
   const left = Math.max(1, goal - done);
   if (kind === "test") return { title: "🔔 התזכורות פועלות", body: "ככה תיראה התזכורת היומית לנגינה 🎹" };
+  const remaining = left === 1 ? "עוד דקה אחת" : `עוד ${left} דקות`;
   if (kind === "nudge") {
-    return done === 0
-      ? { title: "⏰ עוד לא ניגנת היום", body: chords ? "כמה דקות של נגינה לפני שהיום נגמר? הרצף שלך מחכה 🔥" : "אפילו רק 10 האקורדים היומיים, לפני שהיום נגמר? הרצף שלך מחכה 🔥" }
-      : { title: "⏰ כמעט ביעד היומי", body: `נשארו ${left} דקות. עוד קצת וסיימת להיום 💪` };
+    return { title: done ? "כבר התחלת, כל הכבוד!" : "יש לך רגע לעצמך?",
+      body: done ? `${remaining} ליעד של היום. את בדרך!` : "נסי לנגן רק כמה תיבות משיר שאת אוהבת. גם דקה נחשבת." };
   }
-  return done === 0
-    ? { title: "🎹 הזמן לנגן", body: `${goal} דקות ליעד של היום${chords ? "" : ", ו-10 אקורדים יומיים מחכים לך"}.` }
-    : { title: "🎹 ממשיכה לנגן?", body: `עוד ${left} דקות ליעד של היום. את כבר בדרך!` };
+  if (prior === "missed" || prior === "partial") {
+    const target = goal + Math.min(3, Math.ceil(goal / 5));
+    return { title: prior === "missed" ? "אתמול לא נרשם תרגול" : "אתמול התקדמת חלק מהדרך",
+      body: `יום חדש! ${remaining} ליעד. אם תרצי, נסי להגיע ל-${target} דקות כולל בונוס.` };
+  }
+  return { title: prior === "met" ? "אתמול הגעת ליעד! ✨" : "🎹 זמן לנגן",
+    body: `${remaining} ליעד של היום. בחרי שיר שאת אוהבת ונגני בקצב שלך.` };
 }
 
-type Target = { endpoint: string; p256dh: string; auth: string };
+type Target = { endpoint: string; p256dh: string; auth: string; prior_day?: string };
 
-async function send(t: Target, kind: string, done = 0, goal = 15, chords = false) {
-  const payload = JSON.stringify({ ...message(kind, done, goal, chords), url: kind === "test" ? "/practice" : chords ? "/practice" : "/practice/chords", tag: "keyboard-reminder" });
+async function send(t: Target, kind: string, done = 0, goal = 15) {
+  const payload = JSON.stringify({ ...message(kind, done, goal, t.prior_day), url: "/practice", tag: "keyboard-reminder" });
   try {
     await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, {
       TTL: 60 * 60,
@@ -81,10 +85,10 @@ Deno.serve(async (req) => {
       console.log("test notification", status);
       return json({ status });
     }
-    const due = (await rpc("kb_push_claim_due")) || [];
+    const due = (await rpc("kb_push_claim_due_v2")) || [];
     const results: Record<string, number> = {};
     for (const d of due) {
-      const r = await send(d, d.kind, d.done_min, d.goal_min, d.chords);
+      const r = await send(d, d.kind, d.done_min, d.goal_min);
       results[r] = (results[r] || 0) + 1;
     }
     if (due.length) console.log("reminders", JSON.stringify(results));

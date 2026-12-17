@@ -514,3 +514,10 @@ html[data-motion="off"]::view-transition-new(*),
 html[data-motion="off"]::view-transition-image-pair(*) {
   animation: none !important;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .practice-home a { transition: transform .18s, background-color .2s, scale .18s; }
+  .practice-home a:active { scale: .985; }
+  .practice-feedback { animation: practice-in .32s ease-out; }
+  @keyframes practice-in { from { opacity: .35; translate: 0 6px; } }
+}

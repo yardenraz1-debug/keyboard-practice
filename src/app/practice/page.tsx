@@ -9,6 +9,7 @@ import { Zoom } from "@/components/Zoom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MetronomePanel } from "@/components/MetronomePanel";
 import { RemindersCard } from "@/components/practice/RemindersCard";
+import { PracticeFeedback } from "@/components/practice/PracticeFeedback";
 import { DayBars, ProgressRing } from "@/components/practice/Stats";
 import { drillDay } from "@/lib/chordDrill";
 import { DRILL_TITLES } from "@/lib/drills";
@@ -131,6 +132,7 @@ export default function PracticePage() {
           📊
         </Link>
       </TopBar>
+      <PracticeFeedback sessions={sessions} today={today + elapsed} goal={goal} />
 
       {running ? (
         <div className="space-y-4 land:grid land:grid-cols-2 land:gap-4 land:space-y-0">

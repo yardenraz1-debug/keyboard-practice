@@ -4,6 +4,7 @@
 // the week, the note from last time and one idea for today.
 
 import Link from "next/link";
+import { PracticeFeedback } from "@/components/practice/PracticeFeedback";
 import { DayBars, ProgressRing } from "./Stats";
 import { useApi } from "@/lib/client/useApi";
 import { elapsedSeconds, useRunning, useTick } from "@/lib/client/practiceTimer";
@@ -25,10 +26,11 @@ export function TodayCard() {
   const today = todaySeconds(sessions) + (running ? elapsedSeconds(running) : 0);
   const days = streak(sessions);
   const idea = data ? ideasForToday(data.items.pieces, sessions, new Date(), 1)[0] : undefined;
+  const week = lastDays(sessions, 7);
   const note = lastNote(sessions);
 
   return (
-    <section className="space-y-2">
+    <section className="practice-home space-y-2">
       <Link href="/practice" className="flex w-full flex-col items-center gap-1 rounded-3xl bg-accent py-7 text-on-accent shadow-sm active:scale-[0.99]">
         {running ? (
           <>
@@ -53,9 +55,13 @@ export function TodayCard() {
               <span className="font-semibold">{today ? `${minutesText(today)} היום` : "עוד לא היום"}</span>
               <span className="text-sm">{days ? `🔥 ${days}` : ""}</span>
             </div>
-            <DayBars days={lastDays(sessions, 7)} goalMinutes={goal} height={22} />
+            <DayBars days={week} goalMinutes={goal} height={22} />
           </div>
         </Link>
+      )}
+
+      {data && (
+        <PracticeFeedback sessions={sessions} today={today} goal={goal} />
       )}
 
       {!running && note && (
