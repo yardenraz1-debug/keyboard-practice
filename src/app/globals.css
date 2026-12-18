@@ -353,7 +353,7 @@ html[data-style="liquid"] .bg-background\/90 {
    and the tab bar and practice bar stay on top. */
 :root {
   --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --nav-time: 420ms;
+  --nav-time: 340ms;
 }
 /* React shrinks the transition layer to 0x0 while it runs; in a right-to-left page that empty box sits at
    the right edge, which drew every screen one width off to the right (off screen). Pin it to the left. */
@@ -520,4 +520,30 @@ html[data-motion="off"]::view-transition-image-pair(*) {
   .practice-home a:active { scale: .985; }
   .practice-feedback { animation: practice-in .32s ease-out; }
   @keyframes practice-in { from { opacity: .35; translate: 0 6px; } }
+}
+
+.music-rail { position:absolute; inset:6px 8px calc(6px + env(safe-area-inset-bottom)); pointer-events:none; }
+.music-rail span { display:grid; width:33.33333%; height:100%; }
+.music-rail span::before { content:""; margin-inline:auto; width:calc(100% - 3px); max-width:10rem; border-radius:17px; background:var(--accent-soft); }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion="off"]) .music-rail span { transition:transform .31s cubic-bezier(.2,.86,.25,1.06); }
+  html:not([data-motion="off"]) .music-tabs [aria-current] span:first-child { animation:key-lift .34s ease-out; }
+  @keyframes key-lift { 0% { translate:0 2px; scale:.94; } 55% { translate:0 -3px; scale:1.09; } }
+  html:not([data-motion="off"])::view-transition-new(.tab-in) { animation:music-in .23s ease-out both; }
+  @keyframes music-in { from { opacity:0; translate:0 9px; } }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion="off"]) :is(button:not(:disabled),a[href]):not([role="slider"]) {
+    transition-property: background-color,color,box-shadow,scale,transform,opacity;
+    transition-duration: .19s;
+    transition-timing-function: cubic-bezier(.2,.8,.24,1);
+  }
+  html:not([data-motion="off"]) :is(button:not(:disabled),a[href]):active { scale:.967; transition-duration:65ms; }
+  html:not([data-motion="off"]) button[aria-pressed="true"] { animation:confirm-tap .24s ease-out; }
+  @keyframes confirm-tap { 45% { scale:1.035; } }
+}
+html[data-motion="off"] :is(.recipe-results li,.practice-feedback,.option,.bonus-round) { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) { animation:none!important; }
 }
